@@ -22,6 +22,7 @@
   const SpeechArbiter = window.LittleCompanionSpeechArbiter;
   const Trouble = window.LittleCompanionTrouble;
   const Ritual = window.LittleCompanionRitual;
+  const Teeth = window.LittleCompanionTeeth;
   const Sulk = window.LittleCompanionSulk;
   const Growth = window.LittleCompanionGrowth;
   const Generation = window.LittleCompanionGeneration;
@@ -67,7 +68,7 @@
   const DEFAULTS = Life.createDefaultState(new Date());
   const $ = id => document.getElementById(id);
   const pet = $('pet');
-  const state = { data: null, recognition: null, recognizing: false, recognitionHadResult:false, cameraStream: null, replyTimer: null, spontaneousTimer: null, monologueTimer: null, initialPromptTimer: null, directorTimer: null, director: null, storyRecallTimer: null, weekTimer:null, storyDraft:null, seedGlowId:'', voice:null, voiceCount:0, voiceTarget:null, tuningBlob:null, tuningToken:0, echoBlob:null, echoToken:0, echoRecording:false, echoSession:null, echoInviteTimer:null, echoEndTimer:null, echoIdleTimer:null, echoResumeTimer:null, echoNoInviteUntil:0, manualInterruptToken:0, companionSession:null, companionTimer:null, companionToken:0, twoPetSession:null, twoPetProfileId:'', twoPetInviteTimer:null, twoPetSceneTimer:null, twoPetStepTimers:[], twoPetToken:0, activityLock:ActivityLock && ActivityLock.ActivityLock ? new ActivityLock.ActivityLock() : null, speechArbiter:SpeechArbiter && SpeechArbiter.SpeechArbiter ? new SpeechArbiter.SpeechArbiter() : null, lastSpontaneousAt: 0, spontaneousDate:'', spontaneousSeen:[], lastInteractionAt: Date.now(), game: null, audioContext: null, audioNodes: [], audioTimer: null, speechWatchdog: null, lookDirectionTimer: null, yawnTimers:{'pet-1':null,'pet-2':null}, rollTimers:{'pet-1':null,'pet-2':null}, puniWanderTimer: null, troubleTimer: null, troubleToken: 0, troubleNextAt: 0, troubleRemindTimer: null, troubleRemindToken: 0, troubleHiccupTaps: 0, ritualYawnTimer: null, ritualMealBusy: false, ritualMealToken: 0, sulkHalfTimer: null, sulkResumeTimer: null, sulkResumeAt: 0, sulkPlayingSeen: false, echoRelayStop:false, photoEngine:null, photoList:[], photoCapture:null, photoViewId:'', newbornIndex:0, radioEngine:null, radioClip:null, radioRecording:false, radioCountdownTimer:null, radioPlaying:false, radioPlayToken:0, musicAudioBus:null, musicRecorder:null, musicVideo:null, musicPlayer:null, musicLearning:null, musicRhythm:null, musicMuteHintTimer:null };
+  const state = { data: null, recognition: null, recognizing: false, recognitionHadResult:false, cameraStream: null, replyTimer: null, spontaneousTimer: null, monologueTimer: null, initialPromptTimer: null, directorTimer: null, director: null, storyRecallTimer: null, weekTimer:null, storyDraft:null, seedGlowId:'', voice:null, voiceCount:0, voiceTarget:null, tuningBlob:null, tuningToken:0, echoBlob:null, echoToken:0, echoRecording:false, echoSession:null, echoInviteTimer:null, echoEndTimer:null, echoIdleTimer:null, echoResumeTimer:null, echoNoInviteUntil:0, manualInterruptToken:0, companionSession:null, companionTimer:null, companionToken:0, twoPetSession:null, twoPetProfileId:'', twoPetInviteTimer:null, twoPetSceneTimer:null, twoPetStepTimers:[], twoPetToken:0, activityLock:ActivityLock && ActivityLock.ActivityLock ? new ActivityLock.ActivityLock() : null, speechArbiter:SpeechArbiter && SpeechArbiter.SpeechArbiter ? new SpeechArbiter.SpeechArbiter() : null, lastSpontaneousAt: 0, spontaneousDate:'', spontaneousSeen:[], lastInteractionAt: Date.now(), game: null, audioContext: null, audioNodes: [], audioTimer: null, speechWatchdog: null, lookDirectionTimer: null, yawnTimers:{'pet-1':null,'pet-2':null}, rollTimers:{'pet-1':null,'pet-2':null}, puniWanderTimer: null, troubleTimer: null, troubleToken: 0, troubleNextAt: 0, troubleRemindTimer: null, troubleRemindToken: 0, troubleHiccupTaps: 0, ritualYawnTimer: null, ritualMealBusy: false, ritualMealToken: 0, teethSession: null, teethNudgeAt: 0, sulkHalfTimer: null, sulkResumeTimer: null, sulkResumeAt: 0, sulkPlayingSeen: false, echoRelayStop:false, photoEngine:null, photoList:[], photoCapture:null, photoViewId:'', newbornIndex:0, radioEngine:null, radioClip:null, radioRecording:false, radioCountdownTimer:null, radioPlaying:false, radioPlayToken:0, musicAudioBus:null, musicRecorder:null, musicVideo:null, musicPlayer:null, musicLearning:null, musicRhythm:null, musicMuteHintTimer:null };
   const session = { lastIntent:'', lastTopic:'', userMood:'okay', turnCount:0 };
   const speechAvailable = 'speechSynthesis' in window;
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1576,6 +1577,7 @@
     const changed = Ritual.ritualDailyReset(state.data, now);
     const autoWoken = Ritual.autoWake(state.data, now);
     if (changed || autoWoken.length) save();
+    teethTick(now);
     applyRitualAttributes();
     scheduleRitualYawns();
     if (autoWoken.length && !document.hidden) { const active = activePetId(); if (autoWoken.includes(active) && !petAsleep(active)) { showPetBubble(active, Ritual.phrases.autoWake); playNameCry(active); setPetState(active, 'sleepy'); } }
@@ -1594,6 +1596,7 @@
     if (stage && !state.ritualMealBusy) {
       if (Ritual.mealReady(state.data, { awakePetIds: ritualAwakePetIds(now) }, now)) stage.dataset.meal = 'ready'; else delete stage.dataset.meal;
     }
+    applyTeethAttributes();
   }
   function addRitualBond(points) { state.data.bond = Life.clamp((Number(state.data.bond) || 0) + points); state.data.bondStage = Math.max(Number(state.data.bondStage) || 0, Life.bondStage(state.data.bond)); Life.syncLegacyToActivePet(state.data); }
   /* なでる／体タップの既存の反応のあとに呼ぶ。1回（前夜に③無しは2回）で起きる */
@@ -1630,6 +1633,7 @@
     /* 手で選ぶごはんは音オフでも受け付ける。playPetSound/speak 側が無音を守る */
     if (ritualAcceptBlocked({ allowTextMode:true, allowStoryWaiting:true })) return false;
     const petIds = Ritual.feed(state.data, awake, now, food);
+    if (Teeth) Teeth.markDirty(state.data, petIds.filter(petPresent), now);
     save();
     noteSulkCare();
     const stage = document.querySelector('.pet-stage');
@@ -1642,7 +1646,7 @@
     const eatMs = hit ? 2000 : 2600;
     const speaker = petIds.includes(activePetId()) ? activePetId() : petIds[0];
     if (speaker) {
-      const first = hit ? 'これ だいすき！' : 'んー……';
+      const first = Teeth && Teeth.hasCavity(state.data, speaker) ? Teeth.phrases.eatAche : hit ? 'これ だいすき！' : 'んー……';
       showPetBubble(speaker, first); setPetState(speaker, 'happy'); bubble(first);
       if (!hit) window.setTimeout(() => { if (token !== state.ritualMealToken) return; showPetBubble(speaker, Ritual.phrases.meal); setPetState(speaker, 'happy'); bubble(Ritual.phrases.meal); }, 800);
     }
@@ -1703,8 +1707,305 @@
     if (streakRow) streakRow.textContent = `ぜんぶできた日 ${Math.max(0, Number(state.data.ritual.streak) || 0)}`;
     const prefFavorite = $('meal-pref-favorite');
     if (prefFavorite && Ritual.foodLabel) prefFavorite.textContent = Ritual.foodLabel(state.data.mealPref && state.data.mealPref.favorite);
+    const teethRow = $('teeth-today');
+    if (teethRow && Teeth) { const label = { clean:'ピカピカ', dirty:'まだ', cavity:'むしば' }; teethRow.textContent = Teeth.summary(state.data, ['pet-1','pet-2'].filter(petPresent)).map(item => `${petInfo(item.id).name} ${label[item.state]}`).join('／'); }
+    const teethCured = $('teeth-cured'); if (teethCured && Teeth) teethCured.textContent = String(Math.max(0, Math.floor(Number(state.data.teeth && state.data.teeth.curedCount) || 0)));
     const prefHits = $('meal-pref-hits');
     if (prefHits) prefHits.textContent = String(Math.max(0, Math.floor(Number(state.data.mealPref && state.data.mealPref.hits) || 0)));
+  }
+  /* --- 歯みがき・はいしゃさん（teeth-engine.js が無くても落ちない。部品が無くても落ちない） ---
+     ごはんを食べた子は よごれ。日付が変わるまでに みがかないと むしば。
+     はぶらし🪥を押す → その子の顔がアップになり、口の中の よごれを 1つずつ指でこすって落とす。
+     むしばは歯みがきでは治らない。はいしゃさん🏥を押す → むしばきんを つついて やっつけ、穴をふさぐ（v2・2026-12-08） */
+  function petPresent(id) { if (id === 'pet-1') return true; const slot = $('pet-2-slot'); return Boolean(slot && !slot.hidden); }
+  function teethPetsNow(test, now = new Date()) {
+    if (!Teeth || !state.data) return [];
+    return ['pet-1','pet-2'].filter(id => petPresent(id) && !petAsleep(id, now) && test(state.data, id) && !(Ritual && Ritual.isDrowsy(state.data, id, now)));
+  }
+  function teethNeedingNow(now = new Date()) { return teethPetsNow(Teeth ? Teeth.needsBrush : () => false, now); }
+  function doctorNeedingNow(now = new Date()) { return teethPetsNow(Teeth ? Teeth.needsDoctor : () => false, now); }
+  function applyTeethAttributes() {
+    if (!Teeth || !state.data) return;
+    ['pet-1','pet-2'].forEach(id => { const node = petNode(id); if (!node) return; if (Teeth.hasCavity(state.data, id) && !petAsleep(id)) node.dataset.cavity = 'true'; else delete node.dataset.cavity; });
+    const idle = !state.teethSession && !state.ritualMealBusy;
+    const brushButton = $('teeth-brush'); if (brushButton) brushButton.hidden = !(idle && teethNeedingNow().length);
+    const doctorButton = $('teeth-doctor'); if (doctorButton) doctorButton.hidden = !(idle && doctorNeedingNow().length);
+  }
+  /* 1分ごと・開いたとき。むしばになった子がいれば少し元気が減り、「は が いたい…」 */
+  function teethTick(now = new Date()) {
+    if (!Teeth || !state.data) return;
+    const decayed = Teeth.teethTick(state.data, now);
+    if (decayed.length) {
+      state.data.mood = Life.clamp((Number(state.data.mood) || 0) - 10);
+      save();
+      /* 開いた直後は あいさつ・寝起きの一言と重なるので、少し待ってから言う */
+      state.teethNudgeAt = Date.now();
+      window.setTimeout(() => { const active = activePetId(); if (document.hidden || state.teethSession || !decayed.includes(active) || petAsleep(active) || !Teeth.hasCavity(state.data, active)) return; showPetBubble(active, Teeth.phrases.ache); setPetState(active, 'sad'); }, 5000);
+    } else teethNudge(now);
+    applyTeethAttributes();
+  }
+  /* ときどき（4分に1回まで）思い出させる。むしば＝「は が いたい…」、夕方以降のよごれ＝「はみがき まだ…」。音なし・言葉だけ */
+  function teethNudge(now = new Date()) {
+    if (!Teeth || !state.data || document.hidden || state.teethSession) return;
+    if (Date.now() - (Number(state.teethNudgeAt) || 0) < 4 * 60 * 1000) return;
+    if (ritualAcceptBlocked({ allowTextMode:true })) return;
+    const active = activePetId();
+    const text = doctorNeedingNow(now).includes(active) ? Teeth.phrases.ache : (teethNeedingNow(now).includes(active) && now.getHours() >= 17) ? Teeth.phrases.remind : '';
+    if (!text) return;
+    state.teethNudgeAt = Date.now();
+    showPetBubble(active, text);
+  }
+
+  /* ---- アップの口（はみがき・はいしゃさん 共通） ---- */
+  const TEETH_PER_ROW = 6;
+  const CAVITY_TOOTH = 4; /* 上の歯の左から5本目 */
+  function el(tag, className, attrs = {}) { const node = document.createElement(tag); if (className) node.className = className; Object.keys(attrs).forEach(key => node.setAttribute(key, attrs[key])); return node; }
+  function buildTeethZoom(petId, mode) {
+    const stage = document.querySelector('.pet-stage'); const pet = petNode(petId);
+    if (!stage || !pet) return null;
+    const old = $('teeth-zoom'); if (old) old.remove();
+    const zoom = el('div', 'teeth-zoom', { id:'teeth-zoom', role:'dialog', 'aria-label': mode === 'doctor' ? 'はいしゃさん' : 'はみがき', 'data-mode': mode, 'data-pet': petId });
+    /* ペットのいる所からアップになる */
+    const stageBox = stage.getBoundingClientRect(); const petBox = pet.getBoundingClientRect();
+    zoom.style.setProperty('--ox', `${Math.round(petBox.left + petBox.width / 2 - stageBox.left)}px`);
+    zoom.style.setProperty('--oy', `${Math.round(petBox.top + petBox.height / 2 - stageBox.top)}px`);
+    const face = el('div', 'tz-face');
+    const body = pet.querySelector('.pet-body');
+    if (body) { const look = getComputedStyle(body); face.style.backgroundImage = look.backgroundImage; face.style.backgroundColor = look.backgroundColor; }
+    const petFilter = getComputedStyle(pet).filter; if (petFilter && petFilter !== 'none') face.style.filter = petFilter;
+    const mouthColor = getComputedStyle(pet.querySelector('.mouth') || pet).getPropertyValue('--mouth-color').trim(); if (mouthColor) face.style.setProperty('--lip', mouthColor);
+    ['tz-ear tz-ear-left','tz-ear tz-ear-right'].forEach(name => { const ear = el('i', name, { 'aria-hidden':'true' }); ear.style.backgroundImage = face.style.backgroundImage; ear.style.backgroundColor = face.style.backgroundColor; face.appendChild(ear); });
+    face.appendChild(el('i', 'tz-eye tz-eye-left', { 'aria-hidden':'true' })); face.appendChild(el('i', 'tz-eye tz-eye-right', { 'aria-hidden':'true' }));
+    face.appendChild(el('i', 'tz-cheek tz-cheek-left', { 'aria-hidden':'true' })); face.appendChild(el('i', 'tz-cheek tz-cheek-right', { 'aria-hidden':'true' }));
+    const mouth = el('div', 'tz-mouth');
+    const upper = el('div', 'tz-row tz-upper'); const lower = el('div', 'tz-row tz-lower');
+    for (let i = 0; i < TEETH_PER_ROW; i++) { upper.appendChild(el('div', 'tz-tooth', { 'data-row':'upper', 'data-index':String(i) })); lower.appendChild(el('div', 'tz-tooth', { 'data-row':'lower', 'data-index':String(i) })); }
+    mouth.appendChild(upper); mouth.appendChild(el('i', 'tz-tongue', { 'aria-hidden':'true' })); mouth.appendChild(lower);
+    face.appendChild(mouth);
+    zoom.appendChild(face);
+    if (Teeth.hasCavity(state.data, petId)) { const tooth = upper.children[CAVITY_TOOTH]; tooth.dataset.cavity = 'true'; tooth.appendChild(el('i', 'tz-hole', { 'aria-hidden':'true' })); }
+    const say = el('p', 'tz-say', { 'aria-live':'polite' }); zoom.appendChild(say);
+    const close = el('button', 'tz-close', { type:'button', 'aria-label':'おわる' }); close.textContent = '×'; zoom.appendChild(close);
+    stage.appendChild(zoom);
+    window.requestAnimationFrame(() => { zoom.dataset.open = 'true'; });
+    return zoom;
+  }
+  function teethSay(text) { const say = document.querySelector('#teeth-zoom .tz-say'); if (say) { say.textContent = text; say.hidden = !text; } }
+  /* よごれを 歯に置く。むしばの歯には置かない */
+  function placeTeethSpots(zoom, count) {
+    const teeth = [...zoom.querySelectorAll('.tz-tooth')].filter(tooth => tooth.dataset.cavity !== 'true');
+    for (let i = teeth.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [teeth[i], teeth[j]] = [teeth[j], teeth[i]]; }
+    return teeth.slice(0, count).map((tooth, index) => {
+      const spot = el('i', 'tz-spot', { 'aria-hidden':'true', 'data-kind': index % 3 === 2 ? 'food' : 'plaque' });
+      spot.style.setProperty('--sx', `${20 + Math.round(Math.random() * 40)}%`);
+      spot.style.setProperty('--sy', tooth.dataset.row === 'upper' ? `${48 + Math.round(Math.random() * 22)}%` : `${18 + Math.round(Math.random() * 22)}%`);
+      spot.dataset.wear = '0';
+      tooth.appendChild(spot);
+      return spot;
+    });
+  }
+  function closeTeethZoom() {
+    const zoom = $('teeth-zoom'); if (!zoom) return;
+    delete zoom.dataset.open; zoom.dataset.closing = 'true';
+    window.setTimeout(() => zoom.remove(), 380);
+  }
+  function startTeethSession(mode) {
+    if (!Teeth || !state.data || state.teethSession || state.ritualMealBusy) return false;
+    const candidates = mode === 'doctor' ? doctorNeedingNow() : teethNeedingNow();
+    if (!candidates.length) return false;
+    /* 手で選ぶものなので、ごはん・寝かしつけと同じく音オフでも受け付ける */
+    if (ritualAcceptBlocked({ allowTextMode:true, allowStoryWaiting:true })) return false;
+    const lockToken = state.activityLock ? state.activityLock.tryAcquire('mini-game') : { owner:'mini-game' };
+    if (!lockToken) return false;
+    const active = activePetId();
+    const petId = candidates.includes(active) ? active : candidates[0];
+    const zoom = buildTeethZoom(petId, mode);
+    if (!zoom) { if (state.activityLock) state.activityLock.release(lockToken); return false; }
+    clearSpontaneous(); clearPetBubbles();
+    state.teethSession = { mode, petId, lockToken, idleTimer:null, timers:[], pressed:false, lastX:0, lastY:0, lastFoamAt:0, spots:[], germs:0, step:'' };
+    applyTeethAttributes();
+    bindTeethZoomInput(zoom);
+    armTeethIdle();
+    if (mode === 'doctor') runDoctorIntro(); else runBrushIntro();
+    return true;
+  }
+  function teethLater(fn, ms) { const session = state.teethSession; if (!session) return; const timer = window.setTimeout(() => { if (state.teethSession === session) fn(); }, ms); session.timers.push(timer); }
+  function armTeethIdle() {
+    const session = state.teethSession; if (!session) return;
+    window.clearTimeout(session.idleTimer);
+    session.idleTimer = window.setTimeout(() => { if (state.teethSession === session) endTeethSession('idle'); }, 20000);
+  }
+  function endTeethSession(reason = 'cancel') {
+    const session = state.teethSession; if (!session) return;
+    window.clearTimeout(session.idleTimer); session.timers.forEach(timer => window.clearTimeout(timer));
+    state.teethSession = null;
+    if (state.activityLock && session.lockToken && session.lockToken.serial) state.activityLock.release(session.lockToken);
+    closeTeethZoom();
+    if (reason === 'idle' || reason === 'cancel') { if (!document.hidden && !petAsleep(session.petId)) showPetBubble(session.petId, Teeth.phrases.giveUp); }
+    applyTeethAttributes();
+  }
+  function teethCursor(zoom) {
+    let cursor = zoom.querySelector('.tz-brush');
+    if (!cursor) { cursor = el('i', 'tz-brush', { 'aria-hidden':'true' }); cursor.textContent = '🪥'; zoom.appendChild(cursor); }
+    return cursor;
+  }
+  function bindTeethZoomInput(zoom) {
+    const local = event => { const box = zoom.getBoundingClientRect(); return { x:event.clientX - box.left, y:event.clientY - box.top }; };
+    const stop = event => { event.stopPropagation(); if (event.cancelable && event.type !== 'click') event.preventDefault(); };
+    zoom.addEventListener('pointerdown', event => {
+      stop(event);
+      const session = state.teethSession; if (!session) return;
+      if (event.target.closest('.tz-close')) { endTeethSession('cancel'); return; }
+      armTeethIdle();
+      if (session.mode === 'doctor') { doctorTap(event); return; }
+      session.pressed = true; session.lastX = event.clientX; session.lastY = event.clientY;
+      try { zoom.setPointerCapture(event.pointerId); } catch (_) {}
+      const at = local(event); const cursor = teethCursor(zoom); cursor.style.left = `${at.x}px`; cursor.style.top = `${at.y}px`; cursor.dataset.on = 'true';
+      scrubAt(event, 22);
+    });
+    zoom.addEventListener('pointermove', event => {
+      stop(event);
+      const session = state.teethSession; if (!session || session.mode !== 'brush') return;
+      const at = local(event); const cursor = teethCursor(zoom); cursor.style.left = `${at.x}px`; cursor.style.top = `${at.y}px`;
+      if (!session.pressed) return;
+      const moved = Math.min(30, Math.hypot(event.clientX - session.lastX, event.clientY - session.lastY));
+      session.lastX = event.clientX; session.lastY = event.clientY;
+      if (moved >= 1) { armTeethIdle(); scrubAt(event, moved); }
+    });
+    ['pointerup','pointercancel'].forEach(type => zoom.addEventListener(type, event => { stop(event); const session = state.teethSession; if (session) session.pressed = false; }));
+    zoom.addEventListener('click', stop);
+  }
+  /* ---- はみがき ---- */
+  function runBrushIntro() {
+    const session = state.teethSession; const zoom = $('teeth-zoom'); if (!session || !zoom) return;
+    session.spots = placeTeethSpots(zoom, Teeth.SPOTS);
+    teethSay(Teeth.phrases.start);
+    playPetSound('curious');
+    teethLater(() => teethSay('よごれを ごしごし してね'), 1400);
+  }
+  /* 指の下の よごれを こする。こすった長さ（タップ＝22）が 70 になると落ちる */
+  function scrubAt(event, amount) {
+    const session = state.teethSession; const zoom = $('teeth-zoom'); if (!session || !zoom) return;
+    const now = Date.now();
+    if (now - session.lastFoamAt > 110) {
+      session.lastFoamAt = now;
+      const box = zoom.getBoundingClientRect(); const foam = el('i', 'tz-foam', { 'aria-hidden':'true' });
+      foam.style.left = `${event.clientX - box.left + (Math.random() * 30 - 15)}px`; foam.style.top = `${event.clientY - box.top + (Math.random() * 20 - 10)}px`; foam.style.setProperty('--foam-size', `${10 + Math.round(Math.random() * 12)}px`);
+      zoom.appendChild(foam); window.setTimeout(() => foam.remove(), 900);
+    }
+    const reach = 16;
+    session.spots.forEach(spot => {
+      if (spot.dataset.clean === 'true') return;
+      const r = spot.getBoundingClientRect();
+      if (event.clientX < r.left - reach || event.clientX > r.right + reach || event.clientY < r.top - reach || event.clientY > r.bottom + reach) return;
+      const wear = Math.min(70, Number(spot.dataset.wear || 0) + amount);
+      spot.dataset.wear = String(wear); spot.style.opacity = String(Math.max(0, 1 - wear / 70));
+      if (wear >= 70) { spot.dataset.clean = 'true'; const sparkle = el('i', 'tz-sparkle', { 'aria-hidden':'true' }); sparkle.textContent = '✨'; spot.parentElement.appendChild(sparkle); window.setTimeout(() => sparkle.remove(), 900); }
+    });
+    const hole = zoom.querySelector('.tz-hole');
+    if (hole && !session.ouch) { const r = hole.getBoundingClientRect(); if (event.clientX >= r.left - 6 && event.clientX <= r.right + 6 && event.clientY >= r.top - 6 && event.clientY <= r.bottom + 6) { session.ouch = true; teethSay('いたっ！ そこは むしば…'); } }
+    const left = session.spots.filter(spot => spot.dataset.clean !== 'true').length;
+    zoom.dataset.left = String(left);
+    if (!left && !session.finishing) { session.finishing = true; session.pressed = false; teethLater(finishBrushing, 500); }
+  }
+  function finishBrushing() {
+    const session = state.teethSession; if (!session) return;
+    const petId = session.petId;
+    const result = Teeth.brush(state.data, petId, new Date());
+    const zoom = $('teeth-zoom'); if (zoom) zoom.dataset.shine = 'true';
+    teethSay(result.cavity ? 'ピカピカ！ …でも ここ いたい' : Teeth.phrases.shine);
+    playPetSound('happy');
+    addRitualBond(1); noteSulkCare(); save();
+    teethLater(() => {
+      endTeethSession('done');
+      const node = petNode(petId);
+      if (node) { node.dataset.teeth = 'shine'; window.setTimeout(() => { const n = petNode(petId); if (n && n.dataset.teeth === 'shine') delete n.dataset.teeth; }, 1800); }
+      const text = result.cavity ? Teeth.phrases.cavityLeft : Teeth.phrases.shine;
+      setPetState(petId, result.cavity ? 'sad' : 'happy');
+      showPetBubble(petId, text); bubble(text); speak(text, result.cavity ? 'sad' : 'happy');
+      updateScreen();
+      /* 2匹ともよごれていたら、もう1匹ぶん はぶらしが残る（applyTeethAttributes が出す） */
+    }, 1600);
+  }
+  /* ---- はいしゃさん ---- */
+  function runDoctorIntro() {
+    const session = state.teethSession; const zoom = $('teeth-zoom'); if (!session || !zoom) return;
+    /* はいしゃさん（この作品のための新しい人物。白い丸い体・水色のぼうし・おでこの鏡・丸めがね） */
+    const doctor = el('div', 'tz-doctor', { 'aria-hidden':'true' });
+    ['tz-doc-cap','tz-doc-mirror','tz-doc-glass tz-doc-glass-left','tz-doc-glass tz-doc-glass-right','tz-doc-smile','tz-doc-coat'].forEach(name => doctor.appendChild(el('i', name)));
+    zoom.appendChild(doctor);
+    session.step = 'intro';
+    teethSay('こんにちは。おくちを みせてね');
+    playPetSound('curious');
+    teethLater(() => { teethSay('あーん'); }, 1700);
+    teethLater(() => {
+      const hole = zoom.querySelector('.tz-hole'); const tooth = hole && hole.parentElement;
+      if (!tooth) { endTeethSession('cancel'); return; }
+      session.step = 'germs';
+      /* 穴のまわりの 口の中（目に かからない所） */
+      const offsets = [[-34, 34], [4, 52], [38, 30]];
+      offsets.forEach(([dx, dy], index) => {
+        const germ = el('button', 'tz-germ', { type:'button', 'aria-label':'むしばきん' });
+        germ.style.setProperty('--gx', `${dx}px`); germ.style.setProperty('--gy', `${dy}px`); germ.style.animationDelay = `${index * -0.4}s`;
+        germ.appendChild(el('i', 'tz-germ-eye')); germ.appendChild(el('i', 'tz-germ-eye'));
+        tooth.appendChild(germ);
+      });
+      session.germs = offsets.length;
+      zoom.dataset.step = 'germs';
+      teethSay('むしばきんを ゆびで つついて やっつけよう！');
+    }, 3400);
+  }
+  function doctorTap(event) {
+    const session = state.teethSession; const zoom = $('teeth-zoom'); if (!session || !zoom) return;
+    if (session.step === 'germs') {
+      const germ = event.target.closest('.tz-germ');
+      if (!germ || germ.dataset.popped === 'true') return;
+      germ.dataset.popped = 'true';
+      playPetSound('curious');
+      window.setTimeout(() => germ.remove(), 420);
+      session.germs -= 1;
+      if (session.germs > 0) { teethSay(`ポン！ あと ${session.germs}ひき`); return; }
+      session.step = 'fill';
+      zoom.dataset.step = 'fill';
+      teethSay('やったね！ あなを タッチして ふさごう');
+      return;
+    }
+    if (session.step === 'fill') {
+      const hole = zoom.querySelector('.tz-hole'); if (!hole) return;
+      const r = hole.parentElement.getBoundingClientRect();
+      if (event.clientX < r.left - 18 || event.clientX > r.right + 18 || event.clientY < r.top - 18 || event.clientY > r.bottom + 18) return;
+      session.step = 'done';
+      hole.dataset.filled = 'true';
+      delete zoom.dataset.step;
+      zoom.dataset.shine = 'true';
+      playPetSound('happy');
+      teethSay('よく がんばったね！ はみがき わすれないでね');
+      const sticker = el('i', 'tz-sticker', { 'aria-hidden':'true' }); sticker.textContent = '🌟'; zoom.appendChild(sticker);
+      finishDoctor();
+    }
+  }
+  function finishDoctor() {
+    const session = state.teethSession; if (!session) return;
+    const petId = session.petId;
+    const result = Teeth.treat(state.data, petId, new Date());
+    if (result.done) { state.data.mood = Life.clamp((Number(state.data.mood) || 0) + 10); addRitualBond(1); noteSulkCare(); }
+    save();
+    teethLater(() => {
+      endTeethSession('done');
+      const node = petNode(petId);
+      if (node) { node.dataset.teeth = 'shine'; window.setTimeout(() => { const n = petNode(petId); if (n && n.dataset.teeth === 'shine') delete n.dataset.teeth; }, 1800); }
+      setPetState(petId, 'happy');
+      showPetBubble(petId, Teeth.phrases.cured); bubble(Teeth.phrases.cured); speak(Teeth.phrases.cured, 'happy');
+      updateScreen();
+    }, 2600);
+  }
+  function bindTeethBrushing() {
+    if (!Teeth) return;
+    /* 子どもが自分で押したものなので、自動で始まった2匹のやりとり・相棒の場面より優先する（ほかのボタンと同じ） */
+    const press = mode => { if (!state.teethSession) { cancelTwoPetMoment('teeth'); cancelCompanionMoment(); } if (startTeethSession(mode)) return; /* 一瞬ほかの場面と重なったときは、少し待って2回までやり直す */ [600, 1500].forEach(ms => window.setTimeout(() => { if (!state.teethSession && !document.hidden) startTeethSession(mode); }, ms)); };
+    const brushButton = $('teeth-brush'); if (brushButton) brushButton.addEventListener('click', event => { event.stopPropagation(); press('brush'); });
+    const doctorButton = $('teeth-doctor'); if (doctorButton) doctorButton.addEventListener('click', event => { event.stopPropagation(); press('doctor'); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) endTeethSession('hidden'); });
   }
   /* --- 拗ねる・戻る（sulk-engine.js が無くても落ちない。部品が無くても落ちない） --- */
   function sulkingNow() { return Boolean(Sulk && state.data && Sulk.isSulking(state.data, new Date())); }
@@ -2032,6 +2333,7 @@
     ['pet-1','pet-2'].forEach(petId => { const node = petNode(petId); bindEarlyWakeTap(node, petId); node.addEventListener('pointerdown', event => { noteTroubleHiccupTap(petId); if (node.dataset.state === 'sleepy') { handleSleepyPetTouch(node); return; } if (petId !== activePetId()) { if (state.game || state.echoSession || state.director || companionActive() || twoPetActive() || state.recognizing || stageAsleep()) return; if (node.dataset.attention === 'true') { const slot = node.closest('.pet-slot'); if (slot) delete slot.dataset.attention; node.dataset.attention = 'false'; window.clearTimeout(state.attentionTimer); if (Life && Life.setActivePetId) { Life.setActivePetId(state.data, petId, activeProfileId()); save(); updateScreen(); playPetSound('happy'); } } else { const slot = node.closest('.pet-slot'); if (slot) slot.dataset.attention = 'true'; node.dataset.attention = 'true'; playPetSound('curious'); state.attentionTimer = window.setTimeout(() => { const n = petNode(petId); const s = n && n.closest('.pet-slot'); if (n) n.dataset.attention = 'false'; if (s) delete s.dataset.attention; }, 3000); } tryRitualWake(petId); return; } pointerStart = { x:event.clientX, y:event.clientY, time:Date.now() }; holdTriggered = false; try { node.setPointerCapture(event.pointerId); } catch (_) {} holdTimer = window.setTimeout(() => { if (pointerStart) { holdTriggered = true; performTouch('hold'); } }, 650); }); node.addEventListener('pointermove', event => { if (!pointerStart) return; const movedX = event.clientX - pointerStart.x; const movedY = event.clientY - pointerStart.y; if (Math.hypot(movedX, movedY) >= 20 && !holdTriggered) { window.clearTimeout(holdTimer); holdTimer = null; } }); node.addEventListener('pointerup', event => { if (!pointerStart) return; window.clearTimeout(holdTimer); const touch = { durationMs:Date.now() - pointerStart.time, deltaX:event.clientX - pointerStart.x, deltaY:event.clientY - pointerStart.y }; if (!holdTriggered) performTouch(Life.classifyTouch(touch)); pointerStart = null; }); node.addEventListener('pointercancel', () => { window.clearTimeout(holdTimer); pointerStart = null; }); }); { const puni = $('puni'); if (puni) { puni.addEventListener('pointerdown', handleTroublePuniPoke); puni.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') handleTroublePuniPoke(event); }); puni.addEventListener('pointerdown', handlePuniPoke); puni.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); handlePuniPoke(); } }); } }
     [['trouble-book','book',''],['trouble-ball','ball',''],['trouble-window','window',''],['trouble-leaf-1','leaf','pet-1'],['trouble-leaf-2','leaf','pet-2']].forEach(([id, kind, petId]) => { const part = $(id); if (!part) return; part.addEventListener('click', () => tryResolveTroubleTarget(kind, petId)); if (part.tagName !== 'BUTTON') part.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); tryResolveTroubleTarget(kind, petId); } }); });
     { const troubleToggle = $('trouble-toggle'); if (troubleToggle) troubleToggle.addEventListener('change', () => { if (!state.data || !state.data.trouble) return; state.data.trouble.enabled = troubleToggle.checked; save(); updateTroublePanel(); scheduleTrouble(); }); }
+    bindTeethBrushing();
     { const ritualMenu = $('ritual-menu'); if (ritualMenu) ritualMenu.querySelectorAll('.ritual-food').forEach(button => button.addEventListener('click', () => { tryRitualFeed(button.dataset.food); })); }
     { const ritualToggle = $('ritual-toggle'); if (ritualToggle) ritualToggle.addEventListener('change', () => { if (!state.data || !state.data.ritual) return; state.data.ritual.enabled = ritualToggle.checked; save(); ritualTick(); renderTwoPets(); updateScreen(); }); }
     { const sulkToggle = $('sulk-toggle'); if (sulkToggle) sulkToggle.addEventListener('change', () => { if (!state.data || !state.data.sulk || !Sulk) return; Sulk.setEnabled(state.data, sulkToggle.checked, new Date()); save(); refreshSulkVisual(); updateSulkPanel(); renderTwoPets(); updateScreen(); }); }

@@ -32,9 +32,13 @@
       growth:defaultGrowth(),
       generation:defaultGeneration(),
       puniAsleep:false,
-      mealPref:{ favorite:'apple', weekStartDate:'', hits:0 }
+      mealPref:{ favorite:'apple', weekStartDate:'', hits:0 },
+      teeth:defaultTeeth()
     };
   }
+  /* 歯みがき（teeth-engine.js と同じ形。ここでは形だけ守る） */
+  function defaultTeeth() { return { 'pet-1':{ dirtyAt:'', cavity:false, cavityAt:'' }, 'pet-2':{ dirtyAt:'', cavity:false, cavityAt:'' }, brushCount:0, cavityCount:0, curedCount:0 }; }
+  function normalizeTeeth(raw) { const source = raw && typeof raw === 'object' ? raw : {}; const result = defaultTeeth(); ['pet-1','pet-2'].forEach(id => { const entry = source[id] && typeof source[id] === 'object' ? source[id] : {}; const okStamp = value => { const text = safeTimestamp(value); return Number.isFinite(Date.parse(text)) ? text : ''; }; result[id] = { dirtyAt:okStamp(entry.dirtyAt), cavity:entry.cavity === true, cavityAt:okStamp(entry.cavityAt) }; }); ['brushCount','cavityCount','curedCount'].forEach(key => { result[key] = Math.max(0, Math.floor(Number(source[key]) || 0)); }); return result; }
   function defaultSulk() { return { enabled:true, level:0, sinceDate:'', lastVisitDate:'', talkCount:0 }; }
   function defaultGrowth() { return { enabled:true, stage:0, weekStartDate:'', weekStartHelpTotal:0, unlockedAt:[] }; }
 
@@ -243,7 +247,7 @@
     normalizeV6Structures(data, old, now);
     normalizeActivePetIds(data);
     applyDeletionLedger(data);
-    delete data.soundEnabled; if (!data.growth || typeof data.growth !== 'object') data.growth = defaultGrowth(); data.puniAsleep = data.puniAsleep === true; if (!data.mealPref || typeof data.mealPref !== 'object') data.mealPref = { favorite:'apple', weekStartDate:'', hits:0 }; data.mealPref = { favorite:data.mealPref.favorite === 'onigiri' ? 'onigiri' : 'apple', weekStartDate:typeof data.mealPref.weekStartDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.mealPref.weekStartDate) ? data.mealPref.weekStartDate : '', hits:Math.max(0, Math.floor(Number(data.mealPref.hits) || 0)) };
+    delete data.soundEnabled; if (!data.growth || typeof data.growth !== 'object') data.growth = defaultGrowth(); data.puniAsleep = data.puniAsleep === true; if (!data.mealPref || typeof data.mealPref !== 'object') data.mealPref = { favorite:'apple', weekStartDate:'', hits:0 }; data.mealPref = { favorite:data.mealPref.favorite === 'onigiri' ? 'onigiri' : 'apple', weekStartDate:typeof data.mealPref.weekStartDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.mealPref.weekStartDate) ? data.mealPref.weekStartDate : '', hits:Math.max(0, Math.floor(Number(data.mealPref.hits) || 0)) }; data.teeth = normalizeTeeth(data.teeth);
 
 
     data.generation = old.generation && typeof old.generation === 'object' ? normalizeGeneration(old.generation) : { ...defaultGeneration(), lifeStage:'adult', adultType:adultTypeFromTraits(data.traits), stageStartDate:today(now), stageStartCare:careGenerationTotal(data.careCount) };

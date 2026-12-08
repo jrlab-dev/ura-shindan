@@ -14,7 +14,7 @@
   <meta property="og:url" content="https://pokofuwa.jr-genius.jp/">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/poko.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=clock-114">
+  <link rel="stylesheet" href="styles.css?v=teeth-115">
   <title>声まねするペットゲーム｜ちいさなともだち「ぽこ・ふわ」</title>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"ちいさなともだち","alternateName":"ぽこ・ふわ","url":"https://pokofuwa.jr-genius.jp/","inLanguage":"ja"}</script>
 </head>
@@ -139,6 +139,9 @@
         <input id="newborn-input" maxlength="12" autocomplete="off">
         <div class="inline-actions"><button id="newborn-save" class="small-button" type="button">きめた</button></div>
       </div>
+      <!-- はぶらし・はいしゃさんは ぷにより手前に出すため、部屋（z-index:-1）の外に置く -->
+      <button id="teeth-brush" class="teeth-brush" type="button" aria-label="はぶらし" hidden><span aria-hidden="true">🪥</span></button>
+      <button id="teeth-doctor" class="teeth-brush teeth-doctor" type="button" aria-label="はいしゃさん" hidden><span aria-hidden="true">🏥</span></button>
       <div id="puni" class="puni" data-front="false" role="img" aria-label="ぷにがふわふわしている" tabindex="0"><div class="puni-body" aria-hidden="true"><i class="puni-shine"></i><i class="puni-eye puni-eye-left"></i><i class="puni-eye puni-eye-right"></i><span class="puni-mouth"></span></div><p class="puni-name" aria-hidden="true">ぷに</p></div>
       <p id="welcome-note" class="welcome-note">さわってみてね</p>
       <p id="today-memory" class="today-memory" hidden></p>
@@ -274,7 +277,7 @@
         <label class="setting-row"><span>教えた声をこのブラウザに覚える</span><input id="voice-memory-toggle" type="checkbox"><i class="switch" aria-hidden="true"></i></label><p class="memory-summary">おとなと一緒に使う機能。オフにすると録音・再生を止めます。声は「声の記憶だけ消す」から消せます。このブラウザと同じ公開URLだけに保存されます。</p>
         <label class="setting-row"><span>まねっこ遊びを使う</span><input id="echo-mode-toggle" type="checkbox"><i class="switch" aria-hidden="true"></i></label><p class="memory-summary">話した声を最大5秒だけ、その場で高くして返します。保存・送信せず、内容は理解しません。</p>
         <label class="setting-row"><span>困りごとを起こす</span><input id="trouble-toggle" type="checkbox"><i class="switch" aria-hidden="true"></i></label>
-        <label class="setting-row"><span>朝と夜の儀式</span><input id="ritual-toggle" type="checkbox" checked><i class="switch" aria-hidden="true"></i></label><p class="memory-summary">きょう：<span id="ritual-today">—</span>／ぜんぶできた日：<span id="ritual-streak">0</span></p>
+        <label class="setting-row"><span>朝と夜の儀式</span><input id="ritual-toggle" type="checkbox" checked><i class="switch" aria-hidden="true"></i></label><p class="memory-summary">きょう：<span id="ritual-today">—</span>／ぜんぶできた日：<span id="ritual-streak">0</span></p><p class="memory-summary">はみがき：<span id="teeth-today">—</span>／はいしゃさんで なおした回数：<span id="teeth-cured">0</span></p>
         <p class="memory-summary">こんしゅうの すきなもの：<span id="meal-pref-favorite">りんご</span>／当たった日 <span id="meal-pref-hits">0</span></p>
         <label class="setting-row"><span>しばらく来ないと すねる</span><input id="sulk-toggle" type="checkbox" checked><i class="switch" aria-hidden="true"></i></label>
         <p class="memory-summary">いまのようす：<span id="sulk-status">ふつう</span></p>
@@ -341,7 +344,7 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="brain.js?v=101" defer></script>
   <script src="room-background.js?v=clock-111" defer></script>
-  <script src="pet-life.js?v=101" defer></script>
+  <script src="pet-life.js?v=teeth-115" defer></script>
   <script src="story-engine.js?v=101" defer></script>
   <script src="week-engine.js?v=101" defer></script>
   <script src="voice-memory.js?v=clock-114" defer></script>
@@ -370,10 +373,11 @@
     <script src="speech-arbiter.js?v=101" defer></script>
     <script src="trouble-engine.js?v=101" defer></script>
     <script src="ritual-engine.js?v=101" defer></script>
+    <script src="teeth-engine.js?v=teeth-115" defer></script>
     <script src="sulk-engine.js?v=101" defer></script>
     <script src="growth-engine.js?v=101" defer></script>
     <script src="generation-engine.js?v=growth-104" defer></script>
     <script src="music-video.js?v=replay-110" defer></script>
-    <script src="app.js?v=clock-114" defer></script>
+    <script src="app.js?v=teeth-115" defer></script>
 </body>
 </html>
