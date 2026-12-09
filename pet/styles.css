@@ -32,7 +32,7 @@
   left: calc(var(--window-left) + var(--window-size) + 6px);
   top: max(4px, calc(4.89% - 10px));
   width: clamp(48px, 8%, 66px);
-  border-radius: 12px;
+  border-radius: 50%;
   touch-action: manipulation;
 }
 @media (max-width: 520px) {
@@ -45,10 +45,6 @@
 .room-clock svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 2px 2px #6a49312b); }
 .room-clock:focus-visible { outline: 3px solid var(--purple-dark); outline-offset: 2px; }
 .pet-stage[data-timeofday="night"] .room-clock svg { filter: brightness(.86) saturate(.8); }
-@media (prefers-reduced-motion: no-preference) {
-  .clock-pendulum { transform-origin: 30px 44px; animation: clock-swing 1s ease-in-out infinite alternate; }
-  @keyframes clock-swing { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
-}
 .train-toybox{position:absolute;left:3%;bottom:calc(55.5556% - 30px);width:clamp(80px,16%,120px);z-index:0;display:block;text-decoration:none;touch-action:manipulation;border-radius:15px;-webkit-tap-highlight-color:transparent;}
 .train-toybox svg{display:block;width:100%;height:auto;transition:transform .18s ease;}
 .train-toybox:hover svg,.train-toybox:focus-visible svg{transform:translateY(-3px) rotate(-2deg);}
