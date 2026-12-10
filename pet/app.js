@@ -68,7 +68,7 @@
   const DEFAULTS = Life.createDefaultState(new Date());
   const $ = id => document.getElementById(id);
   const pet = $('pet');
-  const state = { data: null, recognition: null, recognizing: false, recognitionHadResult:false, cameraStream: null, replyTimer: null, spontaneousTimer: null, monologueTimer: null, initialPromptTimer: null, directorTimer: null, director: null, storyRecallTimer: null, weekTimer:null, storyDraft:null, seedGlowId:'', voice:null, voiceCount:0, voiceTarget:null, tuningBlob:null, tuningToken:0, echoBlob:null, echoToken:0, echoRecording:false, echoSession:null, echoInviteTimer:null, echoEndTimer:null, echoIdleTimer:null, echoResumeTimer:null, echoNoInviteUntil:0, manualInterruptToken:0, companionSession:null, companionTimer:null, companionToken:0, twoPetSession:null, twoPetProfileId:'', twoPetInviteTimer:null, twoPetSceneTimer:null, twoPetStepTimers:[], twoPetToken:0, activityLock:ActivityLock && ActivityLock.ActivityLock ? new ActivityLock.ActivityLock() : null, speechArbiter:SpeechArbiter && SpeechArbiter.SpeechArbiter ? new SpeechArbiter.SpeechArbiter() : null, lastSpontaneousAt: 0, spontaneousDate:'', spontaneousSeen:[], lastInteractionAt: Date.now(), game: null, audioContext: null, audioNodes: [], audioTimer: null, speechWatchdog: null, lookDirectionTimer: null, yawnTimers:{'pet-1':null,'pet-2':null}, rollTimers:{'pet-1':null,'pet-2':null}, puniWanderTimer: null, troubleTimer: null, troubleToken: 0, troubleNextAt: 0, troubleRemindTimer: null, troubleRemindToken: 0, troubleHiccupTaps: 0, ritualYawnTimer: null, ritualMealBusy: false, ritualMealToken: 0, teethSession: null, teethNudgeAt: 0, sulkHalfTimer: null, sulkResumeTimer: null, sulkResumeAt: 0, sulkPlayingSeen: false, echoRelayStop:false, photoEngine:null, photoList:[], photoCapture:null, photoViewId:'', newbornIndex:0, radioEngine:null, radioClip:null, radioRecording:false, radioCountdownTimer:null, radioPlaying:false, radioPlayToken:0, musicAudioBus:null, musicRecorder:null, musicVideo:null, musicPlayer:null, musicLearning:null, musicRhythm:null, musicMuteHintTimer:null };
+  const state = { data: null, recognition: null, recognizing: false, recognitionHadResult:false, cameraStream: null, replyTimer: null, spontaneousTimer: null, monologueTimer: null, initialPromptTimer: null, directorTimer: null, director: null, storyRecallTimer: null, weekTimer:null, storyDraft:null, seedGlowId:'', voice:null, voiceCount:0, voiceTarget:null, tuningBlob:null, tuningToken:0, echoBlob:null, echoToken:0, echoRecording:false, echoSession:null, echoInviteTimer:null, echoEndTimer:null, echoIdleTimer:null, echoResumeTimer:null, echoNoInviteUntil:0, manualInterruptToken:0, companionSession:null, companionTimer:null, companionToken:0, twoPetSession:null, twoPetProfileId:'', twoPetInviteTimer:null, twoPetSceneTimer:null, twoPetStepTimers:[], twoPetToken:0, activityLock:ActivityLock && ActivityLock.ActivityLock ? new ActivityLock.ActivityLock() : null, speechArbiter:SpeechArbiter && SpeechArbiter.SpeechArbiter ? new SpeechArbiter.SpeechArbiter() : null, lastSpontaneousAt: 0, spontaneousDate:'', spontaneousSeen:[], lastInteractionAt: Date.now(), game: null, audioContext: null, audioNodes: [], audioTimer: null, speechWatchdog: null, lookDirectionTimer: null, yawnTimers:{'pet-1':null,'pet-2':null}, rollTimers:{'pet-1':null,'pet-2':null}, puniWanderTimer: null, troubleTimer: null, troubleToken: 0, troubleNextAt: 0, troubleRemindTimer: null, troubleRemindToken: 0, troubleHiccupTaps: 0, ritualYawnTimer: null, ritualMealBusy: false, ritualMealToken: 0, teethSession: null, teethNudgeAt: 0, teethBedtimeKey: '', sulkHalfTimer: null, sulkResumeTimer: null, sulkResumeAt: 0, sulkPlayingSeen: false, echoRelayStop:false, photoEngine:null, photoList:[], photoCapture:null, photoViewId:'', newbornIndex:0, radioEngine:null, radioClip:null, radioRecording:false, radioCountdownTimer:null, radioPlaying:false, radioPlayToken:0, musicAudioBus:null, musicRecorder:null, musicVideo:null, musicPlayer:null, musicLearning:null, musicRhythm:null, musicMuteHintTimer:null };
   const session = { lastIntent:'', lastTopic:'', userMood:'okay', turnCount:0 };
   const speechAvailable = 'speechSynthesis' in window;
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -866,6 +866,7 @@
   function care(action) {
     if (action === 'sleep' && stageAsleep() && state.data && !state.data.puniAsleep) { puniYawnThenSleep(); return; }
     if (stageAsleep()) return;
+    if (action === 'sleep' && teethBeforeSleep()) return;
     if (action === 'sleep') musicStop();   if (action === 'pet' || action === 'stroke') { performTouch('stroke'); return; }
     if (action === 'play') { if (twoPetActive()) { noteTwoPetAction('play'); return; } openPlayMenu(); return; }
     if (action === 'sleep') { if (tryRitualTuckIn()) return; if (twoPetActive()) { noteTwoPetAction('sleep'); return; } Life.applyAction(state.data, 'sleep'); noteTwoPetCare('sleep'); noteTwoPetAction('sleep'); noteInteraction(); if (companionAction('sleep')) { setSeen(); updateScreen(); return; } const storyEvent = storyNoteUnrelated(); if (!storyEvent) { bubble('おやすみ。すやすや'); setState('sleepy', 2500); playPetSound('sleepy'); speak('おやすみ。すやすや', 'sleepy'); } setSeen(); updateScreen(); generationOnOpen(); }
@@ -1809,7 +1810,7 @@
     delete zoom.dataset.open; zoom.dataset.closing = 'true';
     window.setTimeout(() => zoom.remove(), 380);
   }
-  function startTeethSession(mode) {
+  function startTeethSession(mode, options = {}) {
     if (!Teeth || !state.data || state.teethSession || state.ritualMealBusy) return false;
     const candidates = mode === 'doctor' ? doctorNeedingNow() : teethNeedingNow();
     if (!candidates.length) return false;
@@ -1822,7 +1823,7 @@
     const zoom = buildTeethZoom(petId, mode);
     if (!zoom) { if (state.activityLock) state.activityLock.release(lockToken); return false; }
     clearSpontaneous(); clearPetBubbles();
-    state.teethSession = { mode, petId, lockToken, idleTimer:null, timers:[], pressed:false, lastX:0, lastY:0, lastFoamAt:0, spots:[], germs:0, step:'' };
+    state.teethSession = { mode, petId, lockToken, idleTimer:null, timers:[], pressed:false, lastX:0, lastY:0, lastFoamAt:0, spots:[], germs:0, step:'', bedtime:options.bedtime === true };
     applyTeethAttributes();
     bindTeethZoomInput(zoom);
     armTeethIdle();
@@ -1879,9 +1880,9 @@
   function runBrushIntro() {
     const session = state.teethSession; const zoom = $('teeth-zoom'); if (!session || !zoom) return;
     session.spots = placeTeethSpots(zoom, Teeth.SPOTS);
-    teethSay(Teeth.phrases.start);
+    teethSay(session.bedtime ? Teeth.phrases.bedtime : Teeth.phrases.start);
     playPetSound('curious');
-    teethLater(() => teethSay('よごれを ごしごし してね'), 1400);
+    teethLater(() => teethSay('よごれを ごしごし してね'), session.bedtime ? 1800 : 1400);
   }
   /* 指の下の よごれを こする。こすった長さ（タップ＝22）が 70 になると落ちる */
   function scrubAt(event, amount) {
@@ -1910,7 +1911,7 @@
   }
   function finishBrushing() {
     const session = state.teethSession; if (!session) return;
-    const petId = session.petId;
+    const petId = session.petId; const bedtime = session.bedtime;
     const result = Teeth.brush(state.data, petId, new Date());
     const zoom = $('teeth-zoom'); if (zoom) zoom.dataset.shine = 'true';
     teethSay(result.cavity ? 'ピカピカ！ …でも ここ いたい' : Teeth.phrases.shine);
@@ -1920,7 +1921,8 @@
       endTeethSession('done');
       const node = petNode(petId);
       if (node) { node.dataset.teeth = 'shine'; window.setTimeout(() => { const n = petNode(petId); if (n && n.dataset.teeth === 'shine') delete n.dataset.teeth; }, 1800); }
-      const text = result.cavity ? Teeth.phrases.cavityLeft : Teeth.phrases.shine;
+      /* おやすみから来たときは、みんな みがき終わったら「これで ねられるね」（もう一度 おやすみ を押すと眠る） */
+      const text = result.cavity ? Teeth.phrases.cavityLeft : (bedtime && !teethNeedingNow().length ? Teeth.phrases.bedtimeDone : Teeth.phrases.shine);
       setPetState(petId, result.cavity ? 'sad' : 'happy');
       showPetBubble(petId, text); bubble(text); speak(text, result.cavity ? 'sad' : 'happy');
       updateScreen();
@@ -1998,6 +2000,18 @@
       showPetBubble(petId, Teeth.phrases.cured); bubble(Teeth.phrases.cured); speak(Teeth.phrases.cured, 'happy');
       updateScreen();
     }, 2600);
+  }
+  /* おやすみを押したとき：起きている子の歯が よごれていたら、眠る前に歯みがきへ誘う。
+     同じよごれでは1回だけ（×で閉じたあと もう一度 おやすみ を押せば、そのまま眠れる。むしばになる流れは今までどおり） */
+  function teethBeforeSleep() {
+    if (!Teeth || !state.data || state.teethSession || state.ritualMealBusy) return false;
+    const pets = teethNeedingNow(); if (!pets.length) return false;
+    const key = pets.map(id => id + ':' + state.data.teeth[id].dirtyAt).join('|');
+    if (state.teethBedtimeKey === key) return false;
+    cancelTwoPetMoment('teeth'); cancelCompanionMoment();
+    if (!startTeethSession('brush', { bedtime:true })) return false;
+    state.teethBedtimeKey = key;
+    return true;
   }
   function bindTeethBrushing() {
     if (!Teeth) return;

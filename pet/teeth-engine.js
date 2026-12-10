@@ -17,7 +17,10 @@
     ache: 'は が いたい…',
     eatAche: 'いたた… もぐ…',
     remind: 'はみがき まだ…',
-    giveUp: 'また あとでね'
+    giveUp: 'また あとでね',
+    /* おやすみを押したとき、まだ みがいていない子がいたら先に歯みがきへ（1つのよごれにつき1回だけ誘う） */
+    bedtime: 'ねるまえに はみがき しよう',
+    bedtimeDone: 'ピカピカ！ これで ねられるね'
   };
   const pad = value => String(value).padStart(2, '0');
   const toDate = now => now instanceof Date ? now : new Date(now || Date.now());
