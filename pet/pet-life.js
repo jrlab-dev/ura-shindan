@@ -42,7 +42,7 @@
   function defaultSulk() { return { enabled:true, level:0, sinceDate:'', lastVisitDate:'', talkCount:0 }; }
   function defaultGrowth() { return { enabled:true, stage:0, weekStartDate:'', weekStartHelpTotal:0, unlockedAt:[] }; }
 
-  function defaultGeneration() { return { generation:1, lifeStage:'baby', adultType:'', stageStartDate:'', stageStartCare:0, childrenBorn:0, away:false, parents:[], hue:340, highVoiceColor:'pink' }; }
+  function defaultGeneration() { return { generation:1, lifeStage:'baby', adultType:'', stageStartDate:'', stageStartCare:0, childrenBorn:0, away:false, parents:[], hue:340, highVoiceColor:'pink', childNames:[], lastVisitDate:'', petName:'' }; }
 
   function adultTypeFromTraits(traits) {
     const source = traits && typeof traits === 'object' ? traits : null;
@@ -77,6 +77,14 @@
     gen.stageStartDate = /^\d{4}-\d{2}-\d{2}$/.test(String(source.stageStartDate || '')) ? String(source.stageStartDate) : '';
     gen.stageStartCare = Math.max(0, Math.floor(Number(source.stageStartCare) || 0));
     gen.childrenBorn = Math.max(0, Math.min(2, Math.floor(Number(source.childrenBorn) || 0)));
+    const familyName = value => {
+      const name = typeof value === 'string' ? safeText(value).slice(0,12) : '';
+      return privateLike(name) ? '' : name;
+    };
+    gen.childNames = Array.isArray(source.childNames) ? source.childNames.slice(0,2).map(familyName) : [];
+    gen.petName = familyName(source.petName);
+    gen.lastVisitDate = sulkDate(source.lastVisitDate);
+    if (gen.childrenBorn && ['white','pink'].includes(source.firstChildColor)) gen.firstChildColor = source.firstChildColor;
     gen.away = source.away === true;
     gen.hue = hueOr340(source.hue);
     gen.highVoiceColor = legacyHighVoiceColor(source, gen.generation);

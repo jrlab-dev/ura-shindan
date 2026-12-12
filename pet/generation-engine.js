@@ -163,6 +163,9 @@
     const rule = RULES[stage];
     const gained = Math.max(0, careNow - stageStartCareOf(gen));
     const born = childrenBornOf(gen);
+    // 旧版で既に生まれた子にも、部屋で初めて姿を見せる時に一度だけ色を決める。
+    const childColor = () => chooseHighVoiceColor(typeof random === 'function' ? random() : Math.random());
+    if (born && !['white','pink'].includes(gen.firstChildColor)) gen.firstChildColor = childColor();
     let advanced = false, bornChild = 0, departed = false, returned = false, newGeneration = false;
     if (gen.away !== true && (gap >= rule.cap || (gap >= rule.days && gained >= rule.care))) {
       if (stage === 'baby') { gen.lifeStage = 'child'; advanced = true; }
@@ -177,13 +180,23 @@
         const pair = gen.parents.length >= 2 ? [gen.parents[gen.parents.length - 2], gen.parents[gen.parents.length - 1]] : [gen.parents[0], { hue: gen.hue }];
         gen.generation = generationNumOf(gen) + 1;
         gen.hue = inherit(pair[0], pair[1], gen.generation + ':' + date).hue;
-        gen.petName = childNamesOf(gen)[0] || petNameOf(gen); /* 1人めの名前。無ければ元の名前のまま */
-        gen.highVoiceColor = chooseHighVoiceColor(typeof random === 'function' ? random() : Math.random());
+        const names = childNamesOf(gen);
+        gen.petName = names[0] || petNameOf(gen);
+        if (names[0]) data.petName = names[0];
+        if (Array.isArray(data.pets)) names.forEach((name,index) => {
+          const pet = data.pets.find(item => item && item.id === 'pet-' + (index + 1));
+          if (name && pet) pet.name = name;
+        });
+        gen.highVoiceColor = gen.firstChildColor;
+        delete gen.firstChildColor;
         gen.lifeStage = 'baby'; gen.adultType = ''; gen.childrenBorn = 0; gen.away = false;
         gen.childNames = []; gen.lastVisitDate = '';
         newGeneration = true;
       }
-      else { gen.childrenBorn = born + 1; bornChild = born + 1; advanced = true; }
+      else {
+        if (!born) gen.firstChildColor = childColor();
+        gen.childrenBorn = born + 1; bornChild = born + 1; advanced = true;
+      }
 
       if (advanced && !bornChild && !departed && parentsOf(gen).length > 0) { returned = true; gen.lastVisitDate = date; }
       gen.stageStartDate = date;

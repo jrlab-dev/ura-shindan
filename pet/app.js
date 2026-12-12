@@ -1771,13 +1771,17 @@
     zoom.style.setProperty('--ox', `${Math.round(petBox.left + petBox.width / 2 - stageBox.left)}px`);
     zoom.style.setProperty('--oy', `${Math.round(petBox.top + petBox.height / 2 - stageBox.top)}px`);
     const face = el('div', 'tz-face');
+    syncMiniPet(face, petId);
+    const cheek = pet.querySelector('.cheek');
+    if (cheek) face.style.setProperty('--blush', getComputedStyle(cheek).backgroundColor);
     const body = pet.querySelector('.pet-body');
     if (body) { const look = getComputedStyle(body); face.style.backgroundImage = look.backgroundImage; face.style.backgroundColor = look.backgroundColor; }
     const petFilter = getComputedStyle(pet).filter; if (petFilter && petFilter !== 'none') face.style.filter = petFilter;
     const mouthColor = getComputedStyle(pet.querySelector('.mouth') || pet).getPropertyValue('--mouth-color').trim(); if (mouthColor) face.style.setProperty('--lip', mouthColor);
-    ['tz-ear tz-ear-left','tz-ear tz-ear-right'].forEach(name => { const ear = el('i', name, { 'aria-hidden':'true' }); ear.style.backgroundImage = face.style.backgroundImage; ear.style.backgroundColor = face.style.backgroundColor; face.appendChild(ear); });
+    if (!face.dataset.white) ['tz-ear tz-ear-left','tz-ear tz-ear-right'].forEach(name => { const ear = el('i', name, { 'aria-hidden':'true' }); ear.style.backgroundImage = face.style.backgroundImage; ear.style.backgroundColor = face.style.backgroundColor; face.appendChild(ear); });
     face.appendChild(el('i', 'tz-eye tz-eye-left', { 'aria-hidden':'true' })); face.appendChild(el('i', 'tz-eye tz-eye-right', { 'aria-hidden':'true' }));
     face.appendChild(el('i', 'tz-cheek tz-cheek-left', { 'aria-hidden':'true' })); face.appendChild(el('i', 'tz-cheek tz-cheek-right', { 'aria-hidden':'true' }));
+    if (face.dataset.adult === 'genki') face.appendChild(el('i', 'tz-nose', { 'aria-hidden':'true' }));
     const mouth = el('div', 'tz-mouth');
     const upper = el('div', 'tz-row tz-upper'); const lower = el('div', 'tz-row tz-lower');
     for (let i = 0; i < TEETH_PER_ROW; i++) { upper.appendChild(el('div', 'tz-tooth', { 'data-row':'upper', 'data-index':String(i) })); lower.appendChild(el('div', 'tz-tooth', { 'data-row':'lower', 'data-index':String(i) })); }
@@ -1856,7 +1860,8 @@
     zoom.addEventListener('pointerdown', event => {
       stop(event);
       const session = state.teethSession; if (!session) return;
-      if (event.target.closest('.tz-close')) { endTeethSession('cancel'); return; }
+      if (event.target.closest('.tz-close')) { endTeethSession(session.finishing ? 'done' : 'cancel'); return; }
+      if (session.finishing) return;
       armTeethIdle();
       if (session.mode === 'doctor') { doctorTap(event); return; }
       session.pressed = true; session.lastX = event.clientX; session.lastY = event.clientY;
@@ -1866,7 +1871,7 @@
     });
     zoom.addEventListener('pointermove', event => {
       stop(event);
-      const session = state.teethSession; if (!session || session.mode !== 'brush') return;
+      const session = state.teethSession; if (!session || session.finishing || session.mode !== 'brush') return;
       const at = local(event); const cursor = teethCursor(zoom); cursor.style.left = `${at.x}px`; cursor.style.top = `${at.y}px`;
       if (!session.pressed) return;
       const moved = Math.min(30, Math.hypot(event.clientX - session.lastX, event.clientY - session.lastY));
@@ -1882,7 +1887,7 @@
     session.spots = placeTeethSpots(zoom, Teeth.SPOTS);
     teethSay(session.bedtime ? Teeth.phrases.bedtime : Teeth.phrases.start);
     playPetSound('curious');
-    teethLater(() => teethSay('よごれを ごしごし してね'), session.bedtime ? 1800 : 1400);
+    teethLater(() => { if (!session.finishing) teethSay('よごれを ごしごし してね'); }, session.bedtime ? 1800 : 1400);
   }
   /* 指の下の よごれを こする。こすった長さ（タップ＝22）が 70 になると落ちる */
   function scrubAt(event, amount) {
@@ -1907,27 +1912,40 @@
     if (hole && !session.ouch) { const r = hole.getBoundingClientRect(); if (event.clientX >= r.left - 6 && event.clientX <= r.right + 6 && event.clientY >= r.top - 6 && event.clientY <= r.bottom + 6) { session.ouch = true; teethSay('いたっ！ そこは むしば…'); } }
     const left = session.spots.filter(spot => spot.dataset.clean !== 'true').length;
     zoom.dataset.left = String(left);
-    if (!left && !session.finishing) { session.finishing = true; session.pressed = false; teethLater(finishBrushing, 500); }
+    if (!left && !session.finishing) { session.finishing = true; session.pressed = false; finishBrushing(); }
   }
   function finishBrushing() {
     const session = state.teethSession; if (!session) return;
     const petId = session.petId; const bedtime = session.bedtime;
     const result = Teeth.brush(state.data, petId, new Date());
-    const zoom = $('teeth-zoom'); if (zoom) zoom.dataset.shine = 'true';
+    const zoom = $('teeth-zoom');
+    if (zoom) {
+      zoom.dataset.result = result.cavity ? 'cavity' : 'clean';
+      if (!result.cavity) {
+        zoom.dataset.shine = 'true';
+        const face = zoom.querySelector('.tz-face');
+        // 口の両側からほっぺへ。歯と目には重ねない。
+        [[16,56,11],[84,69,12],[8,44,6],[92,51,7],[23,82,6],[77,38,6]].forEach(([x,y,size],i) => {
+          const star = el('i','tz-star',{'aria-hidden':'true'});
+          star.style.cssText = `left:${x}%;top:${y}%;width:${size}%;animation-delay:${.42+i*.13}s`;
+          face.appendChild(star);
+        });
+      }
+    }
     teethSay(result.cavity ? 'ピカピカ！ …でも ここ いたい' : Teeth.phrases.shine);
-    playPetSound('happy');
+    playPetSound(result.cavity ? 'sad' : 'happy');
     addRitualBond(1); noteSulkCare(); save();
     teethLater(() => {
       endTeethSession('done');
       const node = petNode(petId);
-      if (node) { node.dataset.teeth = 'shine'; window.setTimeout(() => { const n = petNode(petId); if (n && n.dataset.teeth === 'shine') delete n.dataset.teeth; }, 1800); }
+      if (node && !result.cavity) { node.dataset.teeth = 'shine'; window.setTimeout(() => { const n = petNode(petId); if (n && n.dataset.teeth === 'shine') delete n.dataset.teeth; }, 1800); }
       /* おやすみから来たときは、みんな みがき終わったら「これで ねられるね」（もう一度 おやすみ を押すと眠る） */
       const text = result.cavity ? Teeth.phrases.cavityLeft : (bedtime && !teethNeedingNow().length ? Teeth.phrases.bedtimeDone : Teeth.phrases.shine);
       setPetState(petId, result.cavity ? 'sad' : 'happy');
       showPetBubble(petId, text); bubble(text); speak(text, result.cavity ? 'sad' : 'happy');
       updateScreen();
       /* 2匹ともよごれていたら、もう1匹ぶん はぶらしが残る（applyTeethAttributes が出す） */
-    }, 1600);
+    }, 2250);
   }
   /* ---- はいしゃさん ---- */
   function runDoctorIntro() {
@@ -1941,18 +1959,18 @@
     playPetSound('curious');
     teethLater(() => { teethSay('あーん'); }, 1700);
     teethLater(() => {
-      const hole = zoom.querySelector('.tz-hole'); const tooth = hole && hole.parentElement;
-      if (!tooth) { endTeethSession('cancel'); return; }
+      const mouth = zoom.querySelector('.tz-mouth');
+      if (!mouth || !mouth.querySelector('.tz-hole')) { endTeethSession('cancel'); return; }
       session.step = 'germs';
-      /* 穴のまわりの 口の中（目に かからない所） */
-      const offsets = [[-34, 34], [4, 52], [38, 30]];
-      offsets.forEach(([dx, dy], index) => {
+      /* 小さな口でも3匹を隠さず、別々に押せるよう口全体を基準に置く。 */
+      const positions = [[21, 49], [50, 62], [79, 49]];
+      positions.forEach(([x, y], index) => {
         const germ = el('button', 'tz-germ', { type:'button', 'aria-label':'むしばきん' });
-        germ.style.setProperty('--gx', `${dx}px`); germ.style.setProperty('--gy', `${dy}px`); germ.style.animationDelay = `${index * -0.4}s`;
+        germ.style.left = `${x}%`; germ.style.top = `${y}%`; germ.style.animationDelay = `${index * -0.4}s`;
         germ.appendChild(el('i', 'tz-germ-eye')); germ.appendChild(el('i', 'tz-germ-eye'));
-        tooth.appendChild(germ);
+        mouth.appendChild(germ);
       });
-      session.germs = offsets.length;
+      session.germs = positions.length;
       zoom.dataset.step = 'germs';
       teethSay('むしばきんを ゆびで つついて やっつけよう！');
     }, 3400);
@@ -2117,8 +2135,12 @@
     if (quiet && result.wantsChild && generationNoticeOnce('wantsChild')) { bubble(phrases.wantsChild); return; }
     if (quiet && result.needCare > 0 && result.wantsChild && generationNoticeOnce('needMore')) { bubble(phrases.needMore); return; }
     if (result.bornChild > 0) { bubble(phrases.born); openNewbornBox(result.bornChild); return; }
+    if (result.newGeneration) {
+      renderTwoPets();
+      bubble('おやは たびへ。' + state.data.generation.generation + 'だいめだよ！');
+      return;
+    }
     if (result.departed) { bubble(phrases.depart); ['pet-1', 'pet-2'].forEach(id => { const node = petNode(id); if (node) node.dataset.away = 'true'; }); return; }
-    if (result.newGeneration) { bubble(phrases.newGeneration); ['pet-1', 'pet-2'].forEach(id => { const node = petNode(id); if (node) delete node.dataset.away; }); return; }
     if (result.parentsVisiting) { bubble(result.returned ? phrases.returned : phrases.visitStay); }
   }
   /* 1日1回までの知らせ（mono: と同じやり方。daily.seenReplyIds に gen: つきで残し、daily は日付でリセットされる） */
@@ -2130,12 +2152,47 @@
     return true;
   }
 
-  function openNewbornBox(bornChild) {
-    const box = $('newborn-box'); if (!box) return;
-    state.newbornIndex = Math.max(0, (Number(bornChild) || 1) - 1);
+  function openNewbornBox(bornChild, edit = false) {
+    const gen = state.data.generation;
+    const box = $('newborn-box');
+    if (!box || bornChild < 1 || bornChild > gen.childrenBorn) return;
+    state.newbornIndex = bornChild - 1;
     box.hidden = false;
+    box.querySelector('label').textContent = bornChild + 'にんめの なまえを ' + (edit ? 'きめよう' : 'つけてね');
     const input = $('newborn-input');
-    if (input) { input.value = ''; input.focus(); }
+    input.value = gen.childNames[state.newbornIndex] || '';
+    renderNursery();
+    if (edit) { input.focus(); input.select(); }
+  }
+  function renderNursery() {
+    const row = $('nursery'), box = $('newborn-box'), gen = state.data.generation;
+    if (!row || !gen) return;
+    const count = gen.lifeStage === 'adult' ? gen.childrenBorn : 0;
+    if (!count || state.newbornIndex >= count) box.hidden = true;
+    row.hidden = !count;
+    while (row.childElementCount > count) row.lastElementChild.remove();
+    for (let i = 0; i < count; i++) {
+      let baby = row.children[i];
+      if (!baby) {
+        baby = el('button','newborn',{type:'button'});
+        const body = el('span','newborn-body',{'aria-hidden':'true'});
+        for (const part of ['ear','eye','cheek','foot']) {
+          for (const side of ['left','right']) body.appendChild(el('i','nb-' + part + ' nb-' + side));
+        }
+        body.appendChild(el('i','nb-smile'));
+        baby.append(body,el('span','newborn-name'));
+        baby.addEventListener('click', () => openNewbornBox(i + 1, true));
+        row.appendChild(baby);
+      }
+      const name = gen.childNames[i] || '';
+      baby.dataset.color = i ? 'blue' : gen.firstChildColor || 'pink';
+      baby.setAttribute('aria-expanded',String(!box.hidden && state.newbornIndex === i));
+      baby.setAttribute('aria-controls','newborn-box');
+      baby.setAttribute('aria-label',(i + 1) + 'にんめの あかちゃん ' + name + '、なまえを つける');
+      const label = baby.lastElementChild;
+      const text = name || 'なまえをつける';
+      if (label.textContent !== text) label.textContent = text;
+    }
   }
   /* data-life / data-adult / data-away / data-white の付け外し。高い声の子だけ2代目以降にピンクか白、低い声の子は青のまま */
   function refreshGenerationVisual() {
@@ -2155,6 +2212,7 @@
   }
   function updateGenerationPanel() {
     if (!Generation || !state.data || !state.data.generation) return;
+    renderNursery();
     const label = $('generation-label'); if (!label) return;
     const gen = state.data.generation;
     const stage = Generation.STAGES.includes(gen.lifeStage) ? gen.lifeStage : 'baby';
@@ -2407,18 +2465,27 @@
     $('photo-peel').addEventListener('click', peelPhoto);
     $('photo-clear-button').addEventListener('click', () => { $('photo-clear-confirm-box').hidden = false; $('forget-confirm-box').hidden = true; $('voice-clear-confirm-box').hidden = true; }); $('photo-clear-cancel').addEventListener('click', () => { $('photo-clear-confirm-box').hidden = true; }); $('photo-clear-confirm').addEventListener('click', async () => { const engine = state.photoEngine; const removed = engine ? await engine.clearAll() : { ok:true }; if (!removed.ok) { $('photo-count').textContent = '消せません。もう一度ためしてね'; return; } $('photo-clear-confirm-box').hidden = true; await refreshPhotoWall(); showToast('写真をぜんぶ消しました'); });
     $('edit-name').addEventListener('click', () => { cancelTwoPetMoment('modal'); cancelEcho(); $('name-edit-input').value = state.data.petName; $('name-edit-box').hidden = false; $('forget-confirm-box').hidden = true; $('name-edit-input').focus(); });
-    $('name-save').addEventListener('click', () => { const petName = nameForStorage($('name-edit-input').value, 'ぽこ'); state.data.petName = petName.value; $('name-edit-box').hidden = true; save(); updateScreen(); showToast(petName.personal ? '個人情報らしい名前は覚えないよ' : '名前を変えたよ'); });
+    $('name-save').addEventListener('click', () => { const petName = nameForStorage($('name-edit-input').value, 'ぽこ'); state.data.petName = petName.value; petInfo('pet-1').name = petName.value; if (state.data.generation) state.data.generation.petName = petName.value; $('name-edit-box').hidden = true; save(); updateScreen(); showToast(petName.personal ? '個人情報らしい名前は覚えないよ' : '名前を変えたよ'); });
     $('name-cancel').addEventListener('click', () => { $('name-edit-box').hidden = true; });
-    /* 生まれた子の名前（#newborn-save）。空のまま押されたら閉じない＝既定の名前は勝手に付けない。部品が無ければ何もしない */
-    { const newbornSave = $('newborn-save'); if (newbornSave) newbornSave.addEventListener('click', () => {
-      const input = $('newborn-input');
-      const stored = nameForStorage(input && input.value || '', '');
+    $('newborn-later').addEventListener('click', () => { $('newborn-box').hidden = true; renderNursery(); });
+    $('newborn-box').addEventListener('submit', event => {
+      event.preventDefault();
+      const index = state.newbornIndex;
+      if (!Generation || $('newborn-box').hidden || !(index < state.data.generation.childrenBorn)) return;
+      const stored = nameForStorage($('newborn-input').value, '');
       if (stored.personal) { showToast('個人情報らしい名前は覚えないよ'); return; }
       if (!stored.value) return;
-      if (Generation && typeof Generation.setChildName === 'function') Generation.setChildName(state.data, state.newbornIndex || 0, stored.value);
-      save();
-      const box = $('newborn-box'); if (box) box.hidden = true;
-    }); }
+      const previous = state.data.generation.childNames;
+      Generation.setChildName(state.data, index, stored.value);
+      if (!save()) {
+        state.data.generation.childNames = previous;
+        showToast('なまえを ほぞんできなかったよ');
+        return;
+      }
+      $('newborn-box').hidden = true;
+      renderNursery();
+      bubble(stored.value + '、よろしくね！');
+    });
     $('forget-button').addEventListener('click', () => { cancelTwoPetMoment('deleting'); cancelCompanionMoment(); cancelEcho(); $('forget-confirm-box').hidden = false; $('name-edit-box').hidden = true; });
     $('forget-cancel').addEventListener('click', () => { $('forget-confirm-box').hidden = true; });
     $('learned-words').addEventListener('click', async event => { const id = event.target && event.target.dataset.forgetWord; if (!id) return; await deleteWordWithLedger(activeProfileId(), id); });

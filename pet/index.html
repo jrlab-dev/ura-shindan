@@ -14,7 +14,7 @@
   <meta property="og:url" content="https://pokofuwa.jr-genius.jp/">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/poko.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=clock-116">
+  <link rel="stylesheet" href="styles.css?v=family-120">
   <title>声まねするペットゲーム｜ちいさなともだち「ぽこ・ふわ」</title>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"ちいさなともだち","alternateName":"ぽこ・ふわ","url":"https://pokofuwa.jr-genius.jp/","inLanguage":"ja"}</script>
 </head>
@@ -125,11 +125,13 @@
         <div class="pet-slot" data-pet-id="pet-1"><p id="pet-1-name" class="pet-name">ぽこ</p><div id="pet-1-bubble" class="pet-bubble" role="status" aria-live="polite" hidden></div><div id="pet" class="pet" data-state="normal" role="img" aria-label="ぽこがこちらを見ている"><div class="pet-shadow" aria-hidden="true"></div><div class="pet-body"><div class="ear ear-left"></div><div class="ear ear-right"></div><div class="face"><div class="eye eye-left"><i></i></div><div class="eye eye-right"><i></i></div><div class="cheek cheek-left"></div><div class="cheek cheek-right"></div><div class="mouth"><i class="cat-open" aria-hidden="true"></i><i class="cat-nose" aria-hidden="true"></i></div></div><div class="belly" aria-hidden="true"></div><div class="paw paw-left" aria-hidden="true"></div><div class="paw paw-right" aria-hidden="true"></div><i class="trouble-leaf" id="trouble-leaf-1" aria-hidden="true"></i></div></div></div>
         <div id="pet-2-slot" class="pet-slot pet-slot-2" data-pet-id="pet-2" hidden><p id="pet-2-name" class="pet-name">ふわ</p><div id="pet-2-bubble" class="pet-bubble" role="status" aria-live="polite" hidden></div><div id="pet-2" class="pet pet-2" data-state="normal" role="img" aria-label="ふわがこちらを見ている"><div class="pet-shadow" aria-hidden="true"></div><div class="pet-body"><div class="ear ear-left"></div><div class="ear ear-right"></div><div class="face"><div class="eye eye-left"><i></i></div><div class="eye eye-right"><i></i></div><div class="cheek cheek-left"></div><div class="cheek cheek-right"></div><div class="mouth"><i class="cat-open" aria-hidden="true"></i><i class="cat-nose" aria-hidden="true"></i></div></div><div class="belly" aria-hidden="true"></div><div class="paw paw-left" aria-hidden="true"></div><div class="paw paw-right" aria-hidden="true"></div><i class="trouble-leaf" id="trouble-leaf-2" aria-hidden="true"></i></div></div></div>
       </div>
-      <div id="newborn-box" class="inline-edit" hidden>
+      <div id="nursery" role="group" aria-label="あかちゃん" hidden></div>
+      <form id="newborn-box" hidden>
         <label for="newborn-input">なまえを つけてね</label>
-        <input id="newborn-input" maxlength="12" autocomplete="off">
-        <div class="inline-actions"><button id="newborn-save" class="small-button" type="button">きめた</button></div>
-      </div>
+        <input id="newborn-input" maxlength="12" autocomplete="off" required>
+        <button id="newborn-save" class="small-button" type="submit">きめた</button>
+        <button id="newborn-later" class="small-button" type="button">あとで</button>
+      </form>
       <!-- はぶらし・はいしゃさんは ぷにより手前に出すため、部屋（z-index:-1）の外に置く -->
       <button id="teeth-brush" class="teeth-brush" type="button" aria-label="はぶらし" hidden><span aria-hidden="true">🪥</span></button>
       <button id="teeth-doctor" class="teeth-brush teeth-doctor" type="button" aria-label="はいしゃさん" hidden><span aria-hidden="true">🏥</span></button>
@@ -335,7 +337,7 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="brain.js?v=101" defer></script>
   <script src="room-background.js?v=clock-111" defer></script>
-  <script src="pet-life.js?v=teeth-115" defer></script>
+  <script src="pet-life.js?v=family-120" defer></script>
   <script src="story-engine.js?v=101" defer></script>
   <script src="week-engine.js?v=101" defer></script>
   <script src="voice-memory.js?v=clock-114" defer></script>
@@ -367,8 +369,8 @@
     <script src="teeth-engine.js?v=bedtime-117" defer></script>
     <script src="sulk-engine.js?v=101" defer></script>
     <script src="growth-engine.js?v=101" defer></script>
-    <script src="generation-engine.js?v=growth-104" defer></script>
+    <script src="generation-engine.js?v=family-120" defer></script>
     <script src="music-video.js?v=replay-110" defer></script>
-    <script src="app.js?v=bedtime-117" defer></script>
+    <script src="app.js?v=family-120" defer></script>
 </body>
 </html>
