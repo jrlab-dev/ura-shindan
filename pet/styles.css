@@ -278,8 +278,8 @@ button { cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:m
 .pet-stage[data-meal="eating"] #ritual-bowl{animation:bowl-sway .32s ease-in-out infinite}
 @keyframes bowl-sway{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
 /* ごはんの好き嫌い：ready の間だけ器の左に2つの小皿（絵文字で出す）。器は見せたまま押せない */
-.ritual-menu{display:none;position:absolute;right:80px;bottom:56px;gap:8px;z-index:1}
-.pet-stage[data-meal="ready"] #ritual-menu{display:flex;pointer-events:auto}
+.ritual-menu{display:none;grid-column:1/-1;align-items:center;justify-content:center;gap:12px;color:#58486a;font-size:14px;background:#fff9f0;padding:6px;border-radius:18px}
+.pet-stage[data-meal="ready"] ~ #main-controls #ritual-menu{display:flex;pointer-events:auto}
 .ritual-food{display:grid;place-items:center;min-width:44px;min-height:44px;width:44px;height:44px;border:3px solid #cbb99f;border-radius:4px 4px 14px 14px;background:linear-gradient(180deg,#fffdf7,#f1e6d4);padding:0;margin:0;font-size:22px;line-height:1;cursor:pointer}
 .ritual-food:focus-visible{outline:3px solid rgba(128,106,196,.4);outline-offset:2px}
 .pet-stage[data-meal="ready"] #ritual-bowl{pointer-events:none}
@@ -570,7 +570,7 @@ button { cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:m
   .pet-stage:has(#nursery:not([hidden])) .train-toybox-label{font-size:8px;left:0;transform:none}
   .pet-stage:has(#nursery:not([hidden])) .teeth-doctor{left:90px}
   .pet-stage:has(#nursery:not([hidden])) .teeth-brush:not(.teeth-doctor){left:145px;right:auto}
-  .pet-stage:has(#nursery:not([hidden])):has(.teeth-brush:not([hidden])) .ritual-menu{bottom:68px}
+
   .pet-stage:has(#nursery:not([hidden])):has(.teeth-brush:not([hidden])){padding-bottom:120px}
 }
 #nursery:not([hidden]){position:relative;display:flex;justify-content:center;gap:4px;z-index:8;margin-top:-12px;width:min(100%,278px);flex:none}
@@ -1025,3 +1025,68 @@ body.music-playing .pet:not([data-state="sleepy"]):not([data-sulk]):not([data-aw
 .tz-sticker{position:absolute;left:50%;top:46%;font-size:72px;line-height:1;transform:translate(-50%,-50%);z-index:6;animation:tz-sticker 1.2s ease-out both;pointer-events:none}
 @keyframes tz-sticker{0%{transform:translate(-50%,-50%) scale(.2) rotate(-30deg);opacity:0}60%{transform:translate(-50%,-50%) scale(1.2) rotate(8deg);opacity:1}100%{transform:translate(-50%,-50%) scale(1) rotate(0);opacity:1}}
 @media (prefers-reduced-motion:reduce){.teeth-brush,.tz-germ,.tz-doctor,.tz-sticker,.tz-foam,.teeth-zoom[data-step="fill"] .tz-hole,.pet[data-teeth="shine"] .face::after,.pet[data-cavity="true"] .face::before,#pet[data-cavity="true"],#pet-2[data-cavity="true"]{animation:none!important}.teeth-zoom{transition:opacity .2s}}
+
+/* お世話と会話 */
+#ritual-menu button{width:52px;height:48px;font-size:24px;border-radius:15px;border:2px solid #e6caa8;background:white}
+.pet-stage[data-meal="ready"] #week-today{display:none}
+.pet-stage[data-meal="ready"] #welcome-note{visibility:hidden}
+.pet-name{background:#fff9;border-radius:10px;padding:1px 6px}
+@media(max-width:560px){
+  #train-toybox{left:2%}
+  #teach-word-button{grid-column:1/-1;flex-direction:row;min-height:44px}
+  #profile-select{max-width:min(29vw,115px)}
+}
+.save-alert{display:flex;align-items:center;gap:8px;background:#fff3dc;color:#693b08;font-size:14px;font-weight:650;padding:10px;border-radius:14px;z-index:100}
+.save-alert button{flex-shrink:0;padding:6px 10px;white-space:nowrap;max-width:none}
+.app-shell:has(>.save-alert:not([hidden])){grid-template-rows:auto auto 1fr auto auto}
+main>.save-alert{position:sticky;top:0;max-width:580px;margin:auto}
+.parent-form .save-alert{position:sticky;top:0;scroll-margin:6px}
+@media(max-width:480px){.save-alert{font-size:13px;line-height:1.45;flex-wrap:wrap;justify-content:center}}
+.gate-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.gate-actions button,#mic-denied-text{min-height:44px}
+@media(max-height:680px){
+  .mic-gate .mic-gate-inner{gap:8px;padding:12px}
+  .mic-gate .mic-gate-art{height:92px}
+  .mic-gate .mic-gate-radio-art{background-size:contain;width:190px;height:90px}
+  .mic-gate .mic-gate-family{font-size:44px}
+  .mic-gate .mic-gate-ok{width:88px;height:88px;min-height:88px;font-size:45px}
+  .mic-gate .mini-pet-wrap{transform:scale(2)}
+}
+@media(max-height:450px){.mic-gate .mic-gate-art,.mic-gate .mic-gate-family{display:none}}
+#night-play{align-self:start;text-align:center;background:linear-gradient(145deg,#393363,#63538b);color:white;padding:12px;border-radius:22px;margin:4px auto;width:min(100%,490px)}
+#night-play p{margin:0 0 4px}
+#wake-time{font-size:14px;color:#eee6ff}
+#night-play button{background:#ffffff20;color:white;border:0;border-radius:15px;font-weight:700;min-height:44px;padding:8px 14px}
+#sky-stars{display:flex;justify-content:center;gap:5px;margin:12px auto}
+#sky-stars button{width:clamp(44px,13vw,64px);font-size:30px;color:#fff2bd;padding:5px 0}
+#sky-stars button[aria-pressed="true"]{color:#ffdf73;background:#fff2b435;text-shadow:0 0 12px #ffd360}
+body:has(#night-play:not([hidden])) :is(#week-today,#word-seeds,#voice-record-panel,#today-memory,#question-candidates,#recognized-text,#companion-moment){display:none}
+@media(prefers-reduced-motion:no-preference){
+  .pet-body[data-memory-move]{animation:memory-sway .55s ease-in-out 3}
+  .pet-body[data-memory-move="hop"]{animation-name:memory-hop}
+  .pet-body[data-memory-move="hop"] .ear{animation:memory-sway .27s ease-in-out 6}
+  .pet-body[data-memory-move="chew"]{animation:memory-chew .35s ease-in-out 4}
+  .pet-slot-2 .pet-body[data-memory-move]{animation-delay:.22s}
+  @keyframes memory-hop{0%,100%{translate:0 0}45%{translate:0 -27px}88%{translate:0 2px}}
+  @keyframes memory-sway{25%{rotate:-9deg}75%{rotate:9deg}}
+  @keyframes memory-chew{50%{scale:1.06 .91;translate:0 4px}}
+}
+#music-rhythm-root.is-width-blocked .music-rhythm-width-hint{padding:10px;margin:6px 0}
+#music-rhythm-root.is-width-blocked :is(.music-rhythm-guide,.music-rhythm-controls,.music-accompaniment-controls,.music-rhythm-status){display:none}
+.mini-keys{display:flex;justify-content:center;gap:8px;margin:8px auto}
+.mini-keys button{background:white;border:2px solid #cec0ef;border-bottom-width:6px;border-radius:14px;color:#544374;width:27%;height:72px;font-size:20px;font-weight:700}
+.mini-keys button.lit{background:#ffdf78;color:#513d24;border-color:#dfaf51}
+.mini-keys button:active{transform:translateY(3px)}
+.mini-tip{display:block;font-size:12px;color:#63547d}
+#music-videos-dialog.is-replay #music-videos-list{grid-template-columns:minmax(0,1fr)}
+#music-videos-dialog.is-replay video{display:block;margin:auto;width:100%;max-height:64dvh;object-fit:contain;background:#231b39}
+@media(orientation:landscape) and (max-height:520px){
+  #music-videos-dialog.is-replay{padding:6px 12px}
+  #music-videos-dialog.is-replay>form{position:sticky;top:-6px;z-index:3;background:white}
+  #music-videos-dialog.is-replay .dialog-head{margin:0;min-height:44px}
+  #music-videos-dialog.is-replay video{max-height:calc(90dvh - 114px)}
+  #music-videos-dialog.is-replay .music-video-actions{margin-top:6px}
+  #music-videos-dialog.is-replay .music-video-card{padding:6px}
+  #music-videos-dialog.is-replay .music-video-meta{margin-bottom:8px}
+  #music-videos-dialog.is-replay .dialog-head h2{font-size:16px}
+}

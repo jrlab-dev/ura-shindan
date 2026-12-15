@@ -350,13 +350,19 @@
           yes.addEventListener('click',async () => { yes.disabled = true; try { await recorder.clear(clip.id); await refresh(); } catch (_) { notice.textContent = '削除できませんでした。もう一度ためしてね'; yes.disabled = false; } });
           actions.append(save,remove); card.append(heading,meta,video,actions,notice,confirm); list.append(card);
           if (autoplay && replayOnly) {
+            const centerVideo = () => {
+              if (token === viewToken && dialog.open && video.isConnected)
+                video.scrollIntoView?.({block:'center',inline:'nearest'});
+            };
+            video.addEventListener('loadedmetadata',centerVideo,{once:true});
+            if (typeof requestAnimationFrame === 'function') requestAnimationFrame(centerVideo);
             try { const pending = video.play(); if (pending && pending.catch) pending.catch(() => { if (token === viewToken && dialog.open) notice.textContent = '動画の ▶ を押すと再生できるよ'; }); }
             catch (_) { notice.textContent = '動画の ▶ を押すと再生できるよ'; }
           }
         });
       } catch (_) { if (token === viewToken) list.replaceChildren(element('p','動画を読み込めません。端末の保存設定を確認してね')); }
     }
-    function openVideos(onlyReplay) { options.beforeView(); replayOnly=onlyReplay; const title=doc.getElementById('music-videos-title'); if (title) title.textContent=onlyReplay ? '直前の演奏をリプレイ' : 'ベスト動画'; dialog.showModal(); refresh(onlyReplay); }
+    function openVideos(onlyReplay) { options.beforeView(); replayOnly=onlyReplay; dialog.classList?.toggle('is-replay',onlyReplay); const title=doc.getElementById('music-videos-title'); if (title) title.textContent=onlyReplay ? '直前の演奏をリプレイ' : 'ベスト動画'; dialog.showModal(); refresh(onlyReplay); }
     doc.getElementById('music-videos-open').addEventListener('click',() => openVideos(false));
     doc.getElementById('music-replay-open')?.addEventListener('click',() => openVideos(true));
     dialog.addEventListener('close',() => { viewToken++; releaseVideos(); list.replaceChildren(); });

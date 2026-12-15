@@ -514,7 +514,28 @@
       const edition = this.root.querySelector('.music-edition'); edition.value = this.edition; edition.addEventListener('change', () => this.setEdition(edition.value));
     this.root.querySelector('.music-rhythm-picker').insertAdjacentHTML('beforeend', `<label class="music-instrument-label">音色<select class="music-instrument" aria-label="リズムの音色" title="切替で曲のはじめに戻る">${Instruments.optionsHtml()}</select></label>`);
     const instrument = this.root.querySelector('.music-instrument'); instrument.value = this.instrument; instrument.addEventListener('change', () => this.setInstrument(instrument.value));
-      this.root.querySelector('.music-rhythm-stage').insertAdjacentHTML('beforebegin', '<p class="music-rhythm-width-hint" role="status">横向きにすると、全部のけんばんが見えるよ</p>');
+      this.root.querySelector('.music-rhythm-stage').insertAdjacentHTML('beforebegin', `
+        <div class="music-rhythm-width-hint">
+          <strong class="mini-prompt" role="status">ひかる けんばんを おしてね</strong>
+          <div class="mini-keys"><button type="button" class="lit">ド</button><button type="button">レ</button><button type="button">ミ</button></div>
+          <span class="mini-tip">横向きにすると、全部のけんばんが見えるよ</span>
+        </div>`);
+      const keys = Array.from(this.root.querySelectorAll('.mini-keys button'));
+      const phrase = [0,1,2,1,0];
+      const prompt = this.root.querySelector('.mini-prompt');
+      let next = 0;
+      keys.forEach((button, index) => button.addEventListener('click', async () => {
+        if (this.phase === 'playing' || this.phase === 'countdown') return;
+        const result = await this.pressKey([60,62,64][index]);
+        if (!result.ok) {
+          prompt.textContent = result.reason === 'muted' ? '音をオンにしてね' : 'もういちど おしてね';
+          return;
+        }
+        if (index !== phrase[next]) { prompt.textContent = 'つぎは ' + keys[phrase[next]].textContent + ' だよ'; return; }
+        next = (next + 1) % phrase.length;
+        keys.forEach((key,i) => key.classList.toggle('lit', i === phrase[next]));
+        prompt.textContent = next ? 'つぎは ' + keys[phrase[next]].textContent + ' だよ' : 'できた！ もういちど ドから♪';
+      }));
       this.root.querySelector('.music-rhythm-stage').insertAdjacentHTML('beforebegin', '<div class="music-accompaniment-controls"><label class="music-accompaniment-toggle"><input type="checkbox" aria-label="伴奏あり" title="切替で曲のはじめに戻る">伴奏あり</label><label class="music-accompaniment-volume">伴奏の音量<input type="range" min="0" max="100" step="5" aria-label="伴奏の音量"><output></output></label></div>');
       const accompaniment = this.root.querySelector('.music-accompaniment-toggle input');
       accompaniment.addEventListener('change', () => this.setAccompaniment(accompaniment.checked));

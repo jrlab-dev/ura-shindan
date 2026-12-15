@@ -14,7 +14,7 @@
   <meta property="og:url" content="https://pokofuwa.jr-genius.jp/">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/poko.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=family-121">
+  <link rel="stylesheet" href="styles.css?v=together-123">
   <title>声まねするペットゲーム｜ちいさなともだち「ぽこ・ふわ」</title>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"ちいさなともだち","alternateName":"ぽこ・ふわ","url":"https://pokofuwa.jr-genius.jp/","inLanguage":"ja"}</script>
 </head>
@@ -31,6 +31,7 @@
       </div>
     </header>
 
+    <div class="save-alert" role="alert" hidden><span>まだ保存できていないよ。画面を閉じずに、空き容量と保存設定を確認してね。</span><button type="button" class="small-button">もう一度保存</button></div>
     <section class="pet-stage" aria-label="ペット">
       <div class="room" aria-hidden="true" data-timeofday="day">
         <div class="room-wall">
@@ -64,7 +65,7 @@
           <div class="room-rug"></div>
           <button id="trouble-book" class="trouble-target" type="button" aria-label="おちたほん"></button>
           <button id="ritual-bowl" class="ritual-target" type="button" aria-label="ごはんのうつわ"></button>
-          <div id="ritual-menu" class="ritual-menu"><button class="ritual-food" data-food="apple" type="button" aria-label="りんご">🍎</button><button class="ritual-food" data-food="onigiri" type="button" aria-label="おにぎり">🍙</button></div>
+
         </div>
         <div class="room-light" aria-hidden="true">
           <div class="light-cord"></div>
@@ -143,7 +144,15 @@
       <section id="voice-record-panel" class="voice-record-panel" hidden aria-live="polite"><p id="voice-record-status">ことばの声も覚えられるよ</p><button id="voice-record-button" class="small-button" type="button">このことばの声も覚える（2秒）</button></section>
     </section>
 
+    <section id="night-play" aria-label="しずかな あそび" hidden>
+      <p id="wake-time"></p>
+      <p id="star-message" role="status">おほしさまを ひからせよう</p>
+      <div id="sky-stars"><button type="button" aria-label="星 1">☆</button><button type="button" aria-label="星 2">☆</button><button type="button" aria-label="星 3">☆</button><button type="button" aria-label="星 4">☆</button><button type="button" aria-label="星 5">☆</button></div>
+      <button type="button" id="stars-again" hidden>もういちど</button>
+      <button type="button" id="puni-bed">ぷにも ねんね</button>
+    </section>
     <section id="main-controls" class="controls" aria-label="お世話と会話">
+      <div id="ritual-menu" class="ritual-menu"><strong>ごはん、どっち？</strong><button class="ritual-food" data-food="apple" type="button" aria-label="りんご">🍎</button><button class="ritual-food" data-food="onigiri" type="button" aria-label="おにぎり">🍙</button></div>
       <button class="care-button" data-action="stroke" type="button"><span aria-hidden="true">♡</span>なでる</button>
       <button class="care-button" data-action="play" type="button"><span aria-hidden="true">✦</span>あそぶ</button>
       <button class="care-button" data-action="sleep" type="button"><span aria-hidden="true">☾</span>おやすみ</button>
@@ -241,11 +250,13 @@
       <p class="mic-gate-family" aria-hidden="true">👨‍👩‍👧</p>
       <button id="mic-gate-ok" class="mic-gate-ok" type="button" aria-label="おうちのひとと いっしょに おす">👍</button>
       <p class="mic-gate-note">マイクをはじめて使うときは、おうちのひとと いっしょに 👍 を押して、あとの「許可」も おうちのひとがおしてね</p>
+      <div class="gate-actions"><button type="button" class="small-button" id="mic-back">‹ もどる</button><button type="button" class="small-button" id="mic-text">⌨ 文字であそぶ</button></div>
     </div>
     <div class="mic-gate-inner mic-gate-denied">
       <p class="mic-gate-denied-art" aria-hidden="true">🎤<span>🚫</span></p>
       <p class="mic-gate-note">マイクがブロックされています。ブラウザの設定 → サイトの設定 → マイク で、このサイトを「許可」にしてください</p>
       <button id="mic-gate-close" class="small-button mic-gate-close" type="button">とじる</button>
+      <button class="small-button" type="button" id="mic-denied-text">⌨ 文字であそぶ</button>
     </div>
   </dialog>
 
@@ -259,6 +270,7 @@
 
   <dialog id="parent-dialog" class="dialog parent-dialog">
     <form method="dialog" class="parent-form">
+      <div class="save-alert" role="alert" hidden><span>まだ保存できていないよ。画面を閉じずに、空き容量と保存設定を確認してね。</span><button type="button" class="small-button">もう一度保存</button></div>
       <div class="dialog-head"><span class="brand-dot" aria-hidden="true"></span><h2>保護者設定</h2><button class="close-button" value="close" aria-label="閉じる">×</button></div>
       <p class="privacy-note">この試作品はこのブラウザだけで動きます。会話の履歴や映像は保存・送信しません。</p>
       <div class="settings-list">
@@ -354,7 +366,7 @@
     <script src="music-accompaniment-data.js?v=kaeru-108" defer></script>
     <script src="music-accompaniment.js?v=accompaniment-106" defer></script>
     <script src="music-effects.js?v=effects-107" defer></script>
-    <script src="music-rhythm.js?v=clock-114" defer></script>
+    <script src="music-rhythm.js?v=together-123" defer></script>
     <script src="companion-scenes.js?v=101" defer></script>
     <script src="companion-director.js?v=101" defer></script>
     <script src="activity-lock.js?v=101" defer></script>
@@ -370,7 +382,7 @@
     <script src="sulk-engine.js?v=101" defer></script>
     <script src="growth-engine.js?v=101" defer></script>
     <script src="generation-engine.js?v=family-121" defer></script>
-    <script src="music-video.js?v=replay-110" defer></script>
-    <script src="app.js?v=play-brush-122" defer></script>
+    <script src="music-video.js?v=together-123" defer></script>
+    <script src="app.js?v=together-123" defer></script>
 </body>
 </html>
