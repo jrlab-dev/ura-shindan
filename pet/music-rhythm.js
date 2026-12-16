@@ -430,6 +430,7 @@
     while (this.nextIndex < (this.score ? this.score.notes.length : 0)) { this.judged[this.nextIndex] = 'missed'; this.missed += 1; this.nextIndex += 1; this.combo = 0; }
     this.lastGrade = '';
     this.lastHit = null;
+    if (this.hits>=3) this.root?.dispatchEvent?.(new CustomEvent('talent-practice'));
     this.phase = 'finished'; this.clearTimers(); this.clearVoices(); this.message = Effects.resultMessage(this.hits);
     this.effects.finish(this.generation, this.audioTime());
     if (this.requestFrame) {
@@ -533,6 +534,7 @@
         }
         if (index !== phrase[next]) { prompt.textContent = 'つぎは ' + keys[phrase[next]].textContent + ' だよ'; return; }
         next = (next + 1) % phrase.length;
+        if (!next) this.root?.dispatchEvent?.(new CustomEvent('talent-practice'));
         keys.forEach((key,i) => key.classList.toggle('lit', i === phrase[next]));
         prompt.textContent = next ? 'つぎは ' + keys[phrase[next]].textContent + ' だよ' : 'できた！ もういちど ドから♪';
       }));

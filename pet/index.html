@@ -14,7 +14,7 @@
   <meta property="og:url" content="https://pokofuwa.jr-genius.jp/">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/poko.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=together-123">
+  <link rel="stylesheet" href="styles.css?v=talents-124">
   <title>声まねするペットゲーム｜ちいさなともだち「ぽこ・ふわ」</title>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"ちいさなともだち","alternateName":"ぽこ・ふわ","url":"https://pokofuwa.jr-genius.jp/","inLanguage":"ja"}</script>
 </head>
@@ -157,6 +157,7 @@
       <button class="care-button" data-action="play" type="button"><span aria-hidden="true">✦</span>あそぶ</button>
       <button class="care-button" data-action="sleep" type="button"><span aria-hidden="true">☾</span>おやすみ</button>
       <button id="teach-word-button" class="care-button teach-word-button" type="button"><span aria-hidden="true">✦</span>ことばを教える</button>
+      <button type="button" id="talent-open" hidden aria-haspopup="dialog"><span aria-hidden="true">✦</span> ずかん</button>
       <button id="talk-button" class="talk-button" type="button"><span aria-hidden="true">●</span>おはなし</button>
       <button id="echo-button" class="talk-button echo-button" type="button" hidden><span aria-hidden="true">○</span>まねっこ</button>
     </section>
@@ -191,6 +192,22 @@
     </form>
   </dialog>
 
+  <dialog id="talent-dialog" class="dialog" aria-labelledby="talent-title">
+    <form method="dialog">
+      <div class="dialog-head"><h2 id="talent-title">とくいずかん</h2><button class="close-button" aria-label="閉じる">×</button></div>
+      <div id="talent-generation"></div>
+      <p id="talent-letter" hidden></p>
+      <h3 id="talent-progress"></h3>
+      <div id="talent-list"></div>
+      <h3 id="talent-form-count"></h3>
+      <p id="talent-clue"></p>
+      <div id="talent-forms"></div>
+      <h3>うちのこ カード</h3>
+      <canvas role="img" id="talent-card" width="600" height="600"></canvas>
+      <button type="button" id="talent-save" class="primary-button">カードを ほぞん</button>
+      <p>なまえや しゃしんは はいらないよ</p>
+    </form>
+  </dialog>
   <dialog id="play-menu-dialog" class="dialog play-menu-dialog" aria-labelledby="play-menu-title">
     <form method="dialog"><div class="dialog-head"><h2 id="play-menu-title">あそびをえらぶ</h2><button id="play-menu-close" class="close-button" value="close" aria-label="閉じる">×</button></div><div class="play-cards"><button id="play-light-button" class="play-card" type="button"><strong>ぷにをつかまえる</strong><span>ぷにをタップする遊び</span></button><button id="play-echo-button" class="play-card" type="button"><strong>まねっこ</strong><span>ことばを、その場でまねする遊び</span></button><button id="play-brush-button" class="play-card" type="button"><strong><i aria-hidden="true">🪥</i> はみがき</strong><span>はを ごしごし みがいて ピカピカにしよう</span></button><button id="play-photo-button" class="play-card" type="button" hidden><strong>しゃしんたて</strong><span>とったしゃしんを、かべにかざる遊び</span></button><button id="play-radio-button" class="play-card" type="button" hidden><strong>ろくおん</strong><span>じぶんの こえや えんそうを のこして きく遊び</span></button></div></form>
   </dialog>
@@ -280,6 +297,8 @@
         <p class="small-note">端末で動きを減らす設定をしている場合は、ひかえめになります。</p>
         <label class="setting-row"><span>音モード</span><select id="sound-mode-select" aria-label="音モード"><option value="auto">自動</option><option value="pet">ペット声だけ</option><option value="text">文字だけ</option></select></label>
         <label class="setting-row"><span>教えた声をこのブラウザに覚える</span><input id="voice-memory-toggle" type="checkbox"><i class="switch" aria-hidden="true"></i></label><p class="memory-summary">おとなと一緒に使う機能。オフにすると録音・再生を止めます。声は「声の記憶だけ消す」から消せます。このブラウザと同じ公開URLだけに保存されます。</p>
+        <label class="setting-row"><span>自分から得意技を見せる</span><input id="talent-auto" type="checkbox"><i class="switch" aria-hidden="true"></i></label>
+        <p class="memory-summary">まねっこの強弱を8つの印で覚え、ペットの音でまねします。自分からマイクを開いたり、声を保存したりしません。</p>
         <label class="setting-row"><span>まねっこ遊びを使う</span><input id="echo-mode-toggle" type="checkbox"><i class="switch" aria-hidden="true"></i></label><p class="memory-summary">話した声を最大5秒だけ、その場で高くして返します。保存・送信せず、内容は理解しません。</p>
         <label class="setting-row"><span>困りごとを起こす</span><input id="trouble-toggle" type="checkbox"><i class="switch" aria-hidden="true"></i></label>
         <label class="setting-row"><span>朝と夜の儀式</span><input id="ritual-toggle" type="checkbox" checked><i class="switch" aria-hidden="true"></i></label><p class="memory-summary">きょう：<span id="ritual-today">—</span>／ぜんぶできた日：<span id="ritual-streak">0</span></p><p class="memory-summary">はみがき：<span id="teeth-today">—</span>／はいしゃさんで なおした回数：<span id="teeth-cured">0</span></p>
@@ -349,10 +368,12 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="brain.js?v=101" defer></script>
   <script src="room-background.js?v=clock-111" defer></script>
-  <script src="pet-life.js?v=family-121" defer></script>
+  <script src="talents.js?v=talents-124" defer></script>
+  <script src="talent-show.js?v=talents-124" defer></script>
+  <script src="pet-life.js?v=talents-124" defer></script>
   <script src="story-engine.js?v=101" defer></script>
   <script src="week-engine.js?v=101" defer></script>
-  <script src="voice-memory.js?v=clock-114" defer></script>
+  <script src="voice-memory.js?v=talents-124" defer></script>
   <script src="photo-frame.js?v=101" defer></script>
   <script src="radio-recorder.js?v=clock-114" defer></script>
     <script src="music-audio-bus.js?v=101" defer></script>
@@ -366,7 +387,7 @@
     <script src="music-accompaniment-data.js?v=kaeru-108" defer></script>
     <script src="music-accompaniment.js?v=accompaniment-106" defer></script>
     <script src="music-effects.js?v=effects-107" defer></script>
-    <script src="music-rhythm.js?v=together-123" defer></script>
+    <script src="music-rhythm.js?v=talents-124" defer></script>
     <script src="companion-scenes.js?v=101" defer></script>
     <script src="companion-director.js?v=101" defer></script>
     <script src="activity-lock.js?v=101" defer></script>
@@ -383,6 +404,6 @@
     <script src="growth-engine.js?v=101" defer></script>
     <script src="generation-engine.js?v=family-121" defer></script>
     <script src="music-video.js?v=together-123" defer></script>
-    <script src="app.js?v=together-123" defer></script>
+    <script src="app.js?v=talents-124" defer></script>
 </body>
 </html>

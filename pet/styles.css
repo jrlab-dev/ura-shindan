@@ -1090,3 +1090,67 @@ body:has(#night-play:not([hidden])) :is(#week-today,#word-seeds,#voice-record-pa
   #music-videos-dialog.is-replay .music-video-meta{margin-bottom:8px}
   #music-videos-dialog.is-replay .dialog-head h2{font-size:16px}
 }
+
+/* 得意技と成長図鑑 */
+#talent-open{position:relative;min-width:0;min-height:46px;border:2px solid #ead7ac;background:#fff9e9;color:#6a4827;border-radius:18px;font-size:15px;font-weight:750;box-shadow:0 4px 10px #6349260d}
+#talent-open span{color:#b1701b;font-size:20px;vertical-align:middle}
+#talent-open[data-new="true"]::after{content:'!';position:absolute;right:-3px;top:-6px;background:#b03668;color:white;font-size:14px;border:2px solid white;border-radius:50%;width:21px;line-height:21px}
+#main-controls:has(#talent-open:not([hidden])){grid-template-columns:repeat(5,minmax(0,1fr))}
+#main-controls:has(#talent-open:not([hidden]))>.care-button{grid-column:span 1}
+#main-controls:has(#talent-open:not([hidden])) .talk-button{grid-column:1/-1}
+@media(max-width:650px){
+  #main-controls:has(#talent-open:not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr))}
+  #main-controls:has(#talent-open:not([hidden])) #teach-word-button{grid-column:span 2;min-height:46px}
+  #talent-open{font-size:14px;padding:0 2px}
+}
+#talent-dialog {width:min(94vw,520px);max-height:90dvh;overflow-y:auto;background:#fffbf5;overscroll-behavior:contain}
+#talent-dialog form{padding:0 clamp(13px,4vw,24px) 14px}
+#talent-dialog .dialog-head{position:sticky;top:0;background:#fffbf5;padding:12px 0 6px;z-index:1}
+#talent-dialog h2{font-size:22px;letter-spacing:.06em}
+#talent-dialog h3{margin:18px 0 9px;font-size:16px;color:#593e81}
+#talent-generation{padding:12px 14px;border-radius:16px;background:#ede6fa;color:#583d80;font-weight:750;font-size:15px}
+#talent-list{display:grid;gap:7px}
+#talent-list button{display:flex;align-items:center;gap:12px;text-align:left;font-size:15px;font-weight:700;background:white;border-radius:16px;padding:8px 10px;border:1px solid #e7dfed;color:#41364e;opacity:1}
+#talent-list button:enabled{background:#fff1d3;border:2px solid #e8b653;box-shadow:0 3px 0 #efdcb0}
+#talent-list button:enabled:active{transform:translateY(2px)}
+#talent-list i{font:normal 26px/40px system-ui;text-align:center;flex:0 0 40px;border-radius:14px;background:#f7effa}
+#talent-list button:enabled i{background:white}
+#talent-list small{display:block;font-size:13px;font-weight:500;line-height:1.5;color:#68596e;margin-top:2px}
+#talent-list button:enabled small{font-weight:700;color:#784d18}
+#talent-dialog p{font-size:13px;color:#635673;margin:6px 0 10px}
+#talent-forms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#talent-forms figure{margin:0;text-align:center;font-size:12px;line-height:1.45}
+#talent-forms canvas{width:100%;border-radius:25%}
+#talent-card{display:block;width:min(100%,322px);height:auto;border:5px solid white;border-radius:21px;box-shadow:0 4px 18px #705d8122;margin:auto}
+#talent-save{display:block;margin:14px auto 0;min-height:48px;min-width:65%}
+#talent-save+p{text-align:center}
+.talent-badge,.trick-prop{position:absolute;z-index:6;pointer-events:none;display:flex;align-items:center;justify-content:center;left:50%;transform:translateX(-50%);line-height:1;font-style:normal}
+.talent-badge{bottom:36px;font-size:32px;font-weight:850;width:48px;height:48px;border:4px solid #fff8d1;color:#fff;background:#854699;border-radius:50%;box-shadow:0 3px 4px #61324430}
+.talent-badge[data-badge=piano]{border-radius:10px;background:#4057a3}
+.talent-badge[data-badge=hum]{border-radius:50% 16% 50% 16%;background:#13766a}
+.talent-badge[data-badge=cuddle]{border-radius:35%;background:#ac375f}
+.talent-badge[data-badge=pose]{background:#9c406e}
+.talent-badge[data-badge=bounce]{background:#a04d1b}
+.trick-prop{gap:5px;font-weight:800;white-space:nowrap;bottom:9px;color:#7645a3;font-size:22px;padding:6px 12px;background:#fffffff2;border-radius:18px;box-shadow:0 3px 12px #5e4c7e21}
+#talent-dialog #talent-letter{padding:10px;border-radius:14px;background:#ffefd1;color:#70441d;font-size:15px}
+.trick-prop b{font-size:15px;color:#553680;background:#f2e9ff;border-bottom:3px solid #ceb4e0;border-radius:6px;padding:6px 4px}
+@keyframes trick-beat{0%,12%{scale:1.2;background:#ed922b;color:#382048}14%,100%{scale:1}}
+@media(prefers-reduced-motion:no-preference){
+  .trick-prop i{animation:trick-beat 1.04s var(--delay) 2}
+  .trick-prop b{animation:trick-beat 1.4s var(--delay)}
+}
+.trick-prop i{border-radius:7px;width:10px;height:30px;background:#8862b2}
+.trick-prop i[data-level="1"]{height:17px;background:#e3789a}
+.trick-prop i[data-level="0"]{height:6px;background:#dacfe5}
+@keyframes trick-hop{0%,100%{translate:0 0;scale:1}35%{translate:0 -26px;scale:.98 1.07}85%{scale:1.08 .9}}
+@keyframes trick-sway{25%{rotate:11deg;translate:12px 0}75%{rotate:-11deg;translate:-12px 0}}
+@keyframes trick-pose{20%,70%{rotate:-14deg;scale:1.12}45%{rotate:11deg}}
+@keyframes trick-echo{25%{scale:1.08 .89}60%{scale:.96 1.08}}
+@keyframes trick-twirl{0%{rotate:0deg}50%{translate:0 -38px}100%{rotate:360deg}}
+@media(prefers-reduced-motion:no-preference){
+  .pet .pet-body[data-trick=echo],.pet .pet-body[data-trick=duet]{animation:trick-echo .34s ease-in-out 6}
+  .pet .pet-body[data-trick=cuddle],.pet .pet-body[data-trick=hum]{animation:trick-sway 1.1s ease-in-out 2}
+  .pet .pet-body[data-trick=pose]{animation:trick-pose 2.3s ease-in-out}
+  .pet .pet-body[data-trick=bounce]{animation:trick-twirl .95s ease-in-out 2}
+  .pet .pet-body[data-trick=piano]{animation:trick-hop .32s ease-in-out 5}
+}

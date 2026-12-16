@@ -123,7 +123,8 @@
 
   async function switchFamily(id) {
     if (state.switchingFamily || id === activeProfileId()) { updateScreen(); return; }
-    state.switchingFamily = true;
+    state.switchingFamily = true; endPerformance(); talentTurnUntil=0; lastTalentAt=0;
+    document.querySelectorAll('[data-memory-move]').forEach(node=>delete node.dataset.memoryMove);
     // cancelEcho の再描画で選択欄が初期化される前に、引数にIDを確保する。
     try {
       state.manualInterruptToken += 1;
@@ -160,7 +161,7 @@
   }
 
   function conversationBusy() {
-    return Date.now() < (state.replyUntil || 0) || Boolean($('message-input')?.value.trim());
+    return $('talent-dialog').open || Date.now() < (state.replyUntil || 0) || Boolean($('message-input')?.value.trim());
   }
   function revealReply() {
     if ($('text-entry').hidden) return;
@@ -196,7 +197,175 @@
     state.growthTimer = setTimeout(later, 4400);
   }
 
-  // 前日にこの子が教えた言葉だけを使い、入力待ちや声まねに割り込まない。
+  // 得意技は家族別。自動の会話より先に、練習した技を見せる時間をとる。
+  const talents = window.PetTalents;
+  const talentShow = window.PetTalentShow;
+  let talentTurnUntil = 0, performanceEnd, performingPet, playingTalent = false, talentIdleSince = Date.now(), lastTalentAt = 0;
+  function talentAllowed(key) {
+    if (key === 'echo' || key === 'duet') return state.data.echoModeEnabled === true;
+    if (key === 'pose') return state.data.photoFrameEnabled === true;
+    return true;
+  }
+  function refreshTalents() {
+    if (!talents || !talentShow || !state.data) return;
+    const book = talents.current(state.data);
+    if (!book) return;
+    const day=Life.today(new Date());
+    if (!state.setupPending && book.visit!==day) {
+      talents.visit(book,day);
+      // おかえり、思い出したことば、得意技の順。自動の質問だけ少し後へ回す。
+      if (state.data.autoTalents!==false && talents.plan(book,day,talentAllowed)) talentTurnUntil=Date.now()+19000;
+    }
+    $('talent-auto').checked = state.data.autoTalents !== false;
+    const button = $('talent-open');
+    button.hidden = false;
+    button.dataset.new = String(!!((book.pending && talentAllowed(book.pending)) || (book.letterDay===book.visit && book.readAt!==book.visit && talentAllowed(book.letter))));
+    const lead = talents.favorite(book);
+    for (const id of ['pet-1','pet-2']) {
+      const body = petNode(id).querySelector('.pet-body');
+      let badge = body.querySelector('.talent-badge');
+      if (!lead || state.data.generation?.lifeStage !== 'adult') { badge?.remove(); continue; }
+      if (!badge) {
+        badge = document.createElement('i'); badge.className='talent-badge';
+        badge.setAttribute('aria-hidden','true');body.append(badge);
+      }
+      badge.dataset.badge=lead;badge.textContent=talents.skills[lead][0];
+    }
+  }
+  function practice(key,detail) {
+    if (!talents || !talentShow || !state.data || state.setupPending || Life.isSafetyPaused(state.data) || !talentAllowed(key)) return;
+    const book = talents.current(state.data);
+    const learned = talents.train(book,key,Life.today(new Date()),detail);
+    talentIdleSince = Date.now();
+    if (learned && state.data.autoTalents!==false) talentTurnUntil=Date.now()+9000;
+    refreshTalents(); save();
+    if (learned && !state.echoSession) showToast(talents.skills[learned][1]+' に なったよ！');
+  }
+  function endPerformance() {
+    if (!performingPet) return;
+    if(performingPet.dataset.state==='happy') setPetState(performingPet.id==='pet'?'pet-1':'pet-2','normal');
+    performingPet=null;
+    clearTimeout(performanceEnd);
+    document.querySelectorAll('[data-trick]').forEach(node=>delete node.dataset.trick);
+    document.querySelectorAll('.trick-prop').forEach(node=>node.remove());
+    if (playingTalent && state.audioNodes===playingTalent) stopPetAudio();
+    playingTalent=false;
+  }
+  function performTalent(k,book,away=false) {
+    const id=activePetId(), pet=petNode(id);
+    if (!pet || petSleepingNow(id) || stageAsleep() || document.hidden || !talentAllowed(k) ||
+        Life.isSafetyPaused(state.data) || state.echoSession || state.recognizing || state.game || state.teethSession) return false;
+    endPerformance();
+    performingPet=pet;
+    const body=pet.querySelector('.pet-body');
+    const prop=document.createElement('span');
+    prop.dataset.act=k;prop.className='trick-prop';prop.setAttribute('aria-hidden','true');
+    if (k==='echo' || k==='duet') {
+      for (const v of book.rhythm||'20120020') {
+        const beat=document.createElement('i');beat.dataset.level=v;beat.style.setProperty('--delay',(prop.children.length*115+35)+'ms');prop.append(beat);
+      }
+    } else if(k==='piano') {
+      for(const note of ['ド','レ','ミ','レ','ド']){
+        const key=document.createElement('b');key.textContent=note;
+        key.style.setProperty('--delay',(prop.children.length*210+35)+'ms');prop.append(key);
+      }
+    } else prop.textContent=({hum:'♪ ♫ ♩',cuddle:'♡ ♥ ♡',pose:'✧ ✿ ✧',bounce:'★'})[k];
+    document.querySelector('.pet-stage').append(prop);body.dataset.trick=k;
+    const caption=talents.skills[k][away?5:4];
+    bubble(caption);
+    setPetState(id,'happy');
+    state.replyUntil=Date.now()+3100;
+    if (state.data.soundMode!=='text' && !Life.isQuietTime(new Date())) {
+      const ctx=unlockAudio();
+      if (ctx) {
+        stopPetAudio();
+        playingTalent=state.audioNodes;
+        try { talentShow.play(k,book,ctx,playingTalent); } catch (_) { stopPetAudio(); }
+      }
+    }
+    performanceEnd=setTimeout(()=>{
+      endPerformance();
+      if ($('bubble').textContent===caption && !document.hidden && !stageAsleep()) {
+        bubble('ずかんで もういちど みられるよ');
+      }
+    },2800);
+    return true;
+  }
+  function talentBusy() {
+    return conversationBusy() || state.switchingFamily || state.echoSession || state.recognizing ||
+      state.game || state.teethSession || state.director || state.ritualMealBusy || state.cameraStream ||
+      state.voice?.pendingRecording || state.voice?.permissionInFlight || state.voice?.recording ||
+      state.tuningBlob || state.audioNodes.length || (speechAvailable && window.speechSynthesis.speaking) ||
+      state.activityLock?.snapshot().owner || musicLearningActive() || musicPlayingId() || radioBusy() ||
+      companionActive() || twoPetActive() || sulkingNow() || state.data.trouble?.active ||
+      document.querySelector('dialog[open],.pet[data-ritual="drowsy"],.pet-stage[data-tuck]') ||
+      !$('question-candidates').hidden || !$('text-entry').hidden ||
+      ['ask-word','confirm-word','classify','correct-word','stumble','recall-use'].includes(state.data.bondStory?.beat);
+  }
+  function tryTalent() {
+    if (!state.data || state.setupPending || state.data.autoTalents===false || document.hidden ||
+        stageAsleep() || Life.isQuietTime(new Date()) || Life.isSafetyPaused(state.data)) return;
+    const book=talents.current(state.data), day=Life.today(new Date());
+    if (!book) return;
+    if (book.visit!==day) {refreshTalents();save();}
+    if (!book.found.length) return;
+    const plan=talents.plan(book,day,talentAllowed);
+    if (!plan) return;
+    const now=Date.now();
+    if (talentBusy()) { talentIdleSince=now; return; }
+    if (now-talentIdleSince < (plan.pending?5000:plan.away?8000:45000)) return;
+    const elapsed=now-Math.max(lastTalentAt,book.lastShow||0);
+    if (!plan.pending && !plan.away && elapsed>=0 && elapsed<180000) return;
+    if (performTalent(plan.k,book,plan.away)) {
+      book.lastShow=lastTalentAt=now;
+      talents.mark(book,day,plan);refreshTalents();save();
+    }
+  }
+  function bindTalentBook() {
+    if (!talents || !talentShow) return;
+    const dialog=$('talent-dialog');
+    $('talent-open').addEventListener('click',()=>{
+      if (state.echoSession || state.game || state.recognizing || stageAsleep() || Life.isSafetyPaused(state.data)) return;
+      cancelTwoPetMoment('modal');cancelCompanionMoment();musicStop();stopPetAudio();
+      const owner=activeProfileId(), book=talents.current(state.data);
+      if(book.letterDay===book.visit && book.letter && talentAllowed(book.letter)) {
+        $('talent-letter').textContent='おるすばん中の おはなし　'+talents.skills[book.letter][5];
+        $('talent-letter').hidden=false;book.readAt=book.visit;
+      } else $('talent-letter').hidden=true;
+      refreshTalents();save();
+      talentShow.render(book,state.data.generation,activePetId()==='pet-2',talentAllowed,k=>{
+        if (owner!==activeProfileId() || !talents.ready(book,k)) return;
+        dialog.close();
+        if (performTalent(k,book) && k===book.pending) {book.pending='';refreshTalents();save();}
+      });
+      dialog.showModal();dialog.scrollTop=0;
+    });
+    $('talent-save').addEventListener('click',()=>{
+      const link=document.createElement('a');
+      link.download='poko-fuwa.png';link.href=$('talent-card').toDataURL('image/png');link.click();
+    });
+    $('talent-auto').addEventListener('change',event=>{
+      state.data.autoTalents=event.target.checked;save();
+    });
+    $('music-rhythm-root').addEventListener('talent-practice',()=>practice('piano'));
+    const interrupt=()=>{talentIdleSince=Date.now();endPerformance();};
+    document.addEventListener('pointerdown',interrupt,true);
+    document.addEventListener('keydown',interrupt,true);
+    document.addEventListener('visibilitychange',interrupt);
+    window.addEventListener('pagehide',interrupt);
+    window.setInterval(tryTalent,1250);
+  }
+
+  function wordTrick(category) {
+    const move = category === 'animal' ? 'hop' : category === 'food' ? 'chew' : 'sway';
+    document.querySelectorAll('.pet-slot:not([hidden]):not([data-asleep]) .pet-body').forEach(body => {
+      body.dataset.memoryMove = move;
+      clearTimeout(body.memoryEnd);
+      body.memoryEnd = setTimeout(() => { delete body.dataset.memoryMove; }, 2400);
+    });
+    return {hop:'ぴょん！',chew:'もぐもぐ',sway:'ゆらゆら'}[move];
+  }
+  // 前回教えてもらった言葉を、日が空いても一度だけ思い出す。
   function scheduleYesterday() {
     clearTimeout(state.yesterdayTimer);
     if (state.setupPending || stageAsleep()) return;
@@ -204,11 +373,12 @@
     state.rememberDay = Life.today(new Date());
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
-    const date = Life.today(yesterday);
-    const mark = 'yesterday:' + owner + ':' + date;
     const word = state.data.learnedWords?.slice().reverse().find(item =>
-      item.profileId === owner && item.taughtAt && Life.today(item.taughtAt) === date);
-    if (!word || state.data.daily.seenReplyIds.includes(mark)) return;
+      item.profileId === owner && item.taughtAt && Life.today(item.taughtAt) < state.rememberDay);
+    if (!word) return;
+    const date=Life.today(word.taughtAt);
+    const mark = 'yesterday:' + owner + ':' + date;
+    if (date <= (talents?.current(state.data)?.recalled||'') || state.data.daily.seenReplyIds.includes(mark)) return;
     function remember() {
       if (state.rememberDay !== Life.today(new Date()) || owner !== activeProfileId() || stageAsleep() || !state.data.learnedWords.includes(word) ||
           Life.isSafetyPaused(state.data) || state.data.daily.seenReplyIds.includes(mark)) return;
@@ -221,13 +391,10 @@
       }
       state.data.daily.seenReplyIds.push(mark);
       state.data.daily.seenReplyIds = state.data.daily.seenReplyIds.slice(-50);
-      const move = word.category === 'animal' ? 'hop' : word.category === 'food' ? 'chew' : 'sway';
-      const sound = {hop:'ぴょん！',chew:'もぐもぐ',sway:'ゆらゆら'}[move];
-      bubble('きのうの「' + word.word + '」！ ' + sound);
-      document.querySelectorAll('.pet-slot:not([hidden]):not([data-asleep]) .pet-body').forEach(body => {
-        body.dataset.memoryMove = move;
-        setTimeout(() => { delete body.dataset.memoryMove; }, 2400);
-      });
+      if (talents) talents.current(state.data).recalled=date;
+      const sound=wordTrick(word.category);
+      bubble((date===Life.today(yesterday)?'きのうの「':'おぼえてるよ「')+word.word+'」！ '+sound);
+      state.replyUntil=Date.now()+3000;
       save();
     }
     state.yesterdayTimer = setTimeout(remember, 3200);
@@ -346,7 +513,7 @@
   function twoPetLearnedWord() { return (state.data && state.data.learnedWords || []).slice().reverse().find(item => (item.profileId || 'p-default') === activeProfileId())?.word || ''; }
   function twoPetToy() { const relation = pairRelation(); const toys = relation && relation.sharedToys || []; return toys.length ? toys[toys.length - 1].toyId : ''; }
   function twoPetHardBlocked() { const modal = Boolean(($('setup-dialog') && $('setup-dialog').open) || ($('parent-dialog') && $('parent-dialog').open) || !$('forget-confirm-box').hidden || !$('voice-clear-confirm-box').hidden); return !state.data || document.hidden || Life.isQuietTime(new Date()) || Life.isSafetyPaused(state.data) || musicLearningActive() || modal; }
-  function twoPetBlocked() { return conversationBusy() || twoPetHardBlocked() || state.game || state.recognizing || state.director || Boolean(state.echoSession) || Boolean(state.tuningBlob) || Boolean(state.voice && (state.voice.pendingRecording || state.voice.permissionInFlight || state.voice.recording)) || Boolean(speechAvailable && window.speechSynthesis.speaking) || Boolean(state.audioNodes.length) || companionActive() || Boolean(Story && Story.isActive(state.data) && state.data.bondStory && state.data.bondStory.beat !== 'idle') || Boolean(state.activityLock && state.activityLock.isBlocked('two-pet-event')) || radioBusy(); }
+  function twoPetBlocked() { return Date.now()<talentTurnUntil || conversationBusy() || twoPetHardBlocked() || state.game || state.recognizing || state.director || Boolean(state.echoSession) || Boolean(state.tuningBlob) || Boolean(state.voice && (state.voice.pendingRecording || state.voice.permissionInFlight || state.voice.recording)) || Boolean(speechAvailable && window.speechSynthesis.speaking) || Boolean(state.audioNodes.length) || companionActive() || Boolean(Story && Story.isActive(state.data) && state.data.bondStory && state.data.bondStory.beat !== 'idle') || Boolean(state.activityLock && state.activityLock.isBlocked('two-pet-event')) || radioBusy(); }
   function recentTwoPetEvents(relation, now = Date.now()) { return (relation && relation.sharedEvents || []).filter(item => { const at = Date.parse(item && item.at || ''); return Number.isFinite(at) && now - at >= 0 && now - at < 15 * 60 * 1000; }); }
   function ensureTwoPetSession() {
     if (!TwoPetDirector || !TwoPetDirector.createSession || !state.data) return null;
@@ -428,6 +595,7 @@
   function companionActive() { return Boolean(state.companionSession && state.companionSession.activeScene); }
   function companionExpects(action) { return Boolean(state.companionSession && state.companionSession.activeScene && state.companionSession.activeScene.expectedAction === action); }
   function companionBlocked(action = '') {
+    if (!action && Date.now()<talentTurnUntil) return true;
     const modalOpen = Boolean(($('setup-dialog') && $('setup-dialog').open) || ($('parent-dialog') && $('parent-dialog').open) || !$('forget-confirm-box').hidden || !$('voice-clear-confirm-box').hidden);
     const voiceBusy = Boolean(state.voice && (state.voice.pendingRecording || state.voice.permissionInFlight || state.voice.recording));
     const storyBusy = Boolean(Story && Story.isActive(state.data) && state.data.bondStory && state.data.bondStory.beat !== 'idle');
@@ -520,6 +688,7 @@
     $('speech-output-toggle').checked = soundOn;
     $('sound-mode-select').value = state.data.soundMode;
     $('voice-memory-toggle').checked = state.data.voiceMemoryEnabled === true;
+    refreshTalents();
     $('echo-mode-toggle').checked = state.data.echoModeEnabled === true;
     $('radio-toggle').checked = state.data.radioPlayEnabled === true;
     $('play-radio-button').hidden = !radioEnabled();  /* 保護者がオフの間は、ろくおんの遊びカードも出さない（写真立てと同じ仕組み） */
@@ -692,7 +861,7 @@
   function saveTuning() { const petId=selectedTuningPetId(); const raw={ pitchRate:Number($('tuning-pitch').value) / 100, speedRate:Number($('tuning-speed').value) / 100, doubleMix:Number($('tuning-double').value) / 100, brightness:Number($('tuning-brightness').value), timingMode:$('tuning-timing-mode').value }; const normalized=VoiceMemory.normalizeTuning(raw); normalized.pitchRate=Math.max(.55,Math.min(3.5,normalized.pitchRate)); normalized.doubleMix=Math.max(0,Math.min(.36,Number(raw.doubleMix)||0)); if(normalized.pitchRate===1) normalized.pitchRate=1.2; state.data.echoVoiceOverrides=state.data.echoVoiceOverrides||{}; state.data.echoVoiceOverrides[petId]=normalized; save(); updateScreen(); }
   function clearEchoTimers() { ['echoInviteTimer','echoEndTimer','echoIdleTimer','echoResumeTimer'].forEach(key => { window.clearTimeout(state[key]); state[key] = null; }); }
   function liveEchoApi(name) { return (state.voice && typeof state.voice[name] === 'function' && state.voice[name].bind(state.voice)) || (VoiceMemory && typeof VoiceMemory[name] === 'function' && VoiceMemory[name]); }
-  function echoHardBlocked() { return !state.data || document.hidden || state.game || Life.isSafetyPaused(state.data) || $('setup-dialog').open || $('parent-dialog').open || !$('forget-confirm-box').hidden || !$('voice-clear-confirm-box').hidden || Boolean(state.voice && (state.voice.pendingRecording || state.voice.permissionInFlight || state.voice.recording)) || radioBusy(); }
+  function echoHardBlocked() { return $('talent-dialog').open || !state.data || document.hidden || state.game || Life.isSafetyPaused(state.data) || $('setup-dialog').open || $('parent-dialog').open || !$('forget-confirm-box').hidden || !$('voice-clear-confirm-box').hidden || Boolean(state.voice && (state.voice.pendingRecording || state.voice.permissionInFlight || state.voice.recording)) || radioBusy(); }
   function echoBlocked() { return echoHardBlocked() || twoPetActive() || twoPetIntroductionPending() || state.recognizing || state.director || (Story && Story.isActive(state.data) && state.data.bondStory && state.data.bondStory.beat !== 'idle') || Boolean(state.tuningBlob) || Boolean(state.audioNodes.length) || Boolean(speechAvailable && window.speechSynthesis.speaking); }
   function canStartEcho(source = 'spontaneous') { return state.data && state.data.echoModeEnabled === true && state.data.soundMode !== 'text' && !(['manual','companion'].includes(source) ? echoHardBlocked() : echoBlocked()); }
   function interruptForManualEcho() { state.manualInterruptToken += 1; if (state.recognizing) stopRecognition(); clearSpeechWatchdog(); if (speechAvailable) window.speechSynthesis.cancel(); stopPetAudio(); if (state.voice) state.voice.stopPlayback(); hideQuestion(); renderStoryCandidates(null); toggleTextEntry(false); }
@@ -704,6 +873,10 @@
     state.echoSession = null;
     if (active && active.temporaryGuest) state.twoPetGuestVisible = Boolean(pairRelation() && pairRelation().phase === 'visiting');
     clearPetBubbles();
+    if (active && !silent && active.rounds && talents?.current(state.data)?.pending==='echo') {
+      if (state.data.autoTalents!==false) talentTurnUntil=Date.now()+9000;
+      showToast('まねっこ名人に なったよ！');
+    }
     if (reason === 'stop' && active && Date.now() - active.startedAt < 10000) state.echoNoInviteUntil = Date.now() + 60 * 60 * 1000;
     if (!silent && state.data) { const text = reason === 'stop' ? 'おしまい。たのしかった' : reason === 'satisfied' ? 'いっぱい まねした。まんぞく' : reason === 'failed' ? 'きょうは ここまでにしよ' : 'また まねっこしよ'; bubble(text); setState(reason === 'satisfied' ? 'copy-satisfied' : (state.data.energy < 30 ? 'sleepy' : 'normal'), reason === 'satisfied' ? 1200 : 0); }
     updateScreen(); scheduleEchoInvite();
@@ -756,7 +929,7 @@
     if (!switchActivePet(next, message)) { if (midRound) return true; finishEcho('timeout'); return false; }
     echoSession.imitatorPetId = next; echoSession.switchAtRound = echoSession.rounds + 2 + Math.floor(Math.random() * 3); setState(echoSession.inputMode === 'press' ? 'copy-ready' : 'copy-live', 0); updateScreen(); return true;
   }
-  function echoSucceeded(token) { if (!state.echoSession || state.echoSession.token !== token) return; state.echoRecording = false; state.echoSession.phase = state.echoSession.inputMode === 'live' ? 'live' : 'ready'; state.echoSession.rounds += 1; state.echoSession.consecutiveFailures = 0; state.echoSession.lastActionAt = Date.now(); Life.recordEchoRound(state.data, new Date()); const changed = switchEchoImitator(state.echoSession); const companionHandled = companionAction('echo'); const reaction = companionHandled ? '' : echoReaction(); if (companionHandled && $('companion-moment').textContent) bubble($('companion-moment').textContent); save(); const reason = Life.echoShouldEnd(state.echoSession, Date.now()); if (reason === 'satisfied') finishEcho('satisfied'); else { if (!companionHandled && !changed) bubble(state.echoSession.inputMode === 'press' ? `${reaction}　もういっこ？ 「はなす」をおしてね` : `${reaction}　もういっこ、きくよ`); setState(state.echoSession.inputMode === 'press' ? 'copy-ready' : 'copy-live', 0); updateScreen(); } }
+  function echoSucceeded(token) { if (!state.echoSession || state.echoSession.token !== token) return; state.echoRecording = false; state.echoSession.phase = state.echoSession.inputMode === 'live' ? 'live' : 'ready'; state.echoSession.rounds += 1; state.echoSession.consecutiveFailures = 0; state.echoSession.lastActionAt = Date.now(); Life.recordEchoRound(state.data, new Date()); practice('echo',state.echoSession.beats); const changed = switchEchoImitator(state.echoSession); const companionHandled = companionAction('echo'); const reaction = companionHandled ? '' : echoReaction(); if (companionHandled && $('companion-moment').textContent) bubble($('companion-moment').textContent); save(); const reason = Life.echoShouldEnd(state.echoSession, Date.now()); if (reason === 'satisfied') finishEcho('satisfied'); else { if (!companionHandled && !changed) bubble(state.echoSession.inputMode === 'press' ? `${reaction}　もういっこ？ 「はなす」をおしてね` : `${reaction}　もういっこ、きくよ`); setState(state.echoSession.inputMode === 'press' ? 'copy-ready' : 'copy-live', 0); updateScreen(); } }
 
 
 
@@ -818,7 +991,7 @@
         if (!state.echoSession || state.echoSession.token !== token) break;
         state.echoSession.phase = 'speaking';
         setState('copy-speaking', 0); updateScreen();
-        if (index === 0) ok = Boolean(result && result.ok);
+        if (index === 0) { ok = Boolean(result && result.ok); echoSession.beats=result?.beats||''; }
         if (!result || !result.ok) break;  /* 1回目の失敗は今までどおりの失敗。途中からの失敗は、鳴ったぶんで正常終了 */
         hops += 1; durationMs = Number(result.durationMs) || 0; playedMs = durationMs;
         /* リレーが鳴っている間は「活動あり」。放置判定（pet-life.js の idle・25秒）に引っかかってリレーが途中で切れないようにする */
@@ -979,7 +1152,7 @@
     candidates.slice(0, 5).forEach((candidate, index) => { const button = document.createElement('button'); button.type = 'button'; button.textContent = candidate; button.setAttribute('aria-label', `${candidate}を選ぶ`); button.addEventListener('click', () => handleStoryInput(candidate, { fromCandidate:true, category:event.categories ? event.categories[index] : '', alternatives:[candidate] })); box.appendChild(button); }); box.hidden = false;
   }
   function storyPresent(event) { if (!event || !event.text) return; cancelTwoPetMoment('story'); cancelEcho(); const cleanHistory = ['ask-word','confirm-word','classify','stumble','correct-word','preference','recall-use','memory','small-event','resume'].includes(event.kind); if (cleanHistory) { $('recognized-text').textContent = ''; $('recognized-text').hidden = true; } if (event.kind === 'memory') { hideQuestion(); toggleTextEntry(false); $('input-hint').textContent = 'また、さわってみてね'; } bubble(event.text); renderStoryCandidates(event); revealReply(); if (event.kind === 'ask-word' || event.kind === 'correct-word') showTextEntry('ことばを入力するか、声で教えてね'); if (event.kind === 'recall-use') showTextEntry('「おぼえてた」など、返してね'); if (event.kind === 'seed' && event.wordId) { state.seedGlowId = event.wordId; state.voiceTarget = { profileId:event.profileId, wordId:event.wordId, word:event.word }; noteTwoPetAction('talk'); setVoiceRecordStatus('このことばの声も覚えられるよ'); window.setTimeout(() => { state.seedGlowId = ''; updateScreen(); }, 1000); } const listening = ['ask-word','classify','correct-word'].includes(event.kind); const visualState = listening ? 'listening' : event.sound === 'quiet' || event.sound === 'sleepy' ? 'sleepy' : event.sound === 'proud' ? 'happy' : event.sound === 'curious' || event.sound === 'thinking' ? 'thinking' : 'talking'; setState(visualState, 0); playPetSound(event.sound || 'normal'); if (event.kind === 'recall-use') window.setTimeout(() => { playStoredWord(event); }, 260); else speak(event.text, event.sound || 'normal'); setSeen(); updateScreen(); if (event.kind === 'memory') { noteTwoPetAction('talk'); scheduleTwoPetMoment(); } }
-  function startStoryFlow() { if (!Story || !state.data || state.echoSession || companionActive() || twoPetActive() || Life.isSafetyPaused(state.data) || ($('setup-dialog') && $('setup-dialog').open) || state.director || state.game || sulkingNow()) return false; if (Ritual && Ritual.isDrowsy && Ritual.isDrowsy(state.data, activePetId(), new Date())) return false; const event = Story.startTeaching(state.data, {source:'spontaneous',now:new Date()}); if (!event) return false; storyPresent(event); save(); return true; }
+  function startStoryFlow() { if (Date.now()<talentTurnUntil || conversationBusy() || !Story || !state.data || state.echoSession || companionActive() || twoPetActive() || Life.isSafetyPaused(state.data) || ($('setup-dialog') && $('setup-dialog').open) || state.director || state.game || sulkingNow()) return false; if (Ritual && Ritual.isDrowsy && Ritual.isDrowsy(state.data, activePetId(), new Date())) return false; const event = Story.startTeaching(state.data, {source:'spontaneous',now:new Date()}); if (!event) return false; storyPresent(event); save(); return true; }
   function scheduleStoryRecall() { window.clearTimeout(state.storyRecallTimer); state.storyRecallTimer = null; if (!state.data || Life.isSafetyPaused(state.data) || ($('setup-dialog') && $('setup-dialog').open)) return; if (!Story.canRecall(state.data, new Date()) && state.data.bondStory && state.data.bondStory.recallReadyAt) { const at = Date.parse(state.data.bondStory.recallReadyAt); if (Number.isFinite(at)) state.storyRecallTimer = window.setTimeout(() => { if (!document.hidden && !state.echoSession && !Life.isSafetyPaused(state.data) && !($('setup-dialog') && $('setup-dialog').open)) maybeStoryRecall(); }, Math.max(0, at - Date.now())); } }
   function maybeStoryRecall() { if (conversationBusy() || !state.data || state.echoSession || companionActive() || Life.isSafetyPaused(state.data) || state.director || state.game || !Story.canRecall(state.data, new Date())) return false; const event = Story.recall(state.data, new Date()); if (!event) return false; storyPresent(event); return true; }
   function storyNoteUnrelated() { if (!Story || !state.data || !Story.isActive(state.data)) return null; if (state.data.bondStory.beat === 'recall-use') { const reacted = Story.react(state.data, new Date()); if (reacted) storyPresent(reacted); save(); updateScreen(); return reacted; } const event = Story.noteUnrelated(state.data, new Date()); const recalled = event ? null : maybeStoryRecall(); if (event) storyPresent(event); scheduleStoryRecall(); save(); updateScreen(); return event || recalled; }
@@ -995,7 +1168,7 @@
     else if (story.beat === 'stumble') { const yes = storyYes(text); if (yes === null) { storyPresent({ kind:'story-unknown', text:'そう？ それとも、ちがう？', candidates:['そう','ちがう'], sound:'thinking' }); return true; } event = Story.correct(state.data, yes, now, state.storyDraft); }
     else if (story.beat === 'recall-use') { event = Story.react(state.data, now); }
     else return false;
-    if (event) { if (event.kind === 'seed') state.storyDraft = null; storyPresent(event); save(); updateScreen(); if (event.kind === 'memory') state.storyDraft = null; }
+    if (event) { if (event.kind === 'seed') { wordTrick(state.storyDraft?.category); state.storyDraft = null; } storyPresent(event); save(); updateScreen(); if (event.kind === 'memory') state.storyDraft = null; }
     return true;
   }
   function startConversationTheme(themeId = '') {
@@ -1035,6 +1208,7 @@
   }
   function performTouchCore(kind) {
     if (stageAsleep()) return; if (twoPetActive()) { noteTwoPetAction(kind); return; }
+    if (kind==='stroke'||kind==='hold') practice('cuddle');
     const reply = Brain.touchReply(kind, state.data.lastReplies); Life.applyAction(state.data, kind); noteTwoPetCare(kind); noteTwoPetAction(kind); state.data.lastReplies = [...state.data.lastReplies, reply.id].slice(-12); noteInteraction(); if (companionAction(kind)) { setSeen(); updateScreen(); return; } const storyEvent = storyNoteUnrelated(); if (!storyEvent) { bubble(reply.text); setState(kind === 'hold' || kind === 'stroke' ? 'happy' : 'happy'); playPetSound(kind === 'hold' ? 'normal' : 'happy'); speak(reply.text, kind === 'hold' ? 'normal' : 'happy'); } setSeen(); updateScreen();
   }
   /* --- ぷにの居場所（data-spot 0〜8。0,1,2＝奥／3,4,5＝中／6,7,8＝手前）。見た目は styles.css 担当 --- */
@@ -1088,7 +1262,7 @@
   function resetGameTarget() { const target = $('game-target'); if (!target) return; delete target.dataset.melt; target.disabled = false; }
   function finishMiniGame(reason = 'done') { if (!state.game) return; resetGameTarget(); const score = state.game.score; const gameName = state.game.name || 'ぷにをつかまえる'; const endText = state.game.end || 'いっしょにできたね'; const soundKind = state.game.sound || (score >= 8 ? 'happy' : 'play'); window.clearInterval(state.game.timer); state.game = null; $('game-panel').hidden = true; Life.applyGameResult(state.data, score, new Date()); if (Week) { Week.capturePlay(state.data, gameName, score, new Date()); if (state.data.weekProgress && state.data.weekProgress.dailyBeat === 'activity') Week.advanceBeat(state.data, 'callback'); } const text = endText; stopPetAudio(); if (!companionAction('play')) { bubble(reason === 'time' ? `${text}。またあそぼう` : text); setState(score >= 8 ? 'happy' : 'normal'); playPetSound(soundKind); speak(text, soundKind); } noteSulkCare(); generationOnOpen(); setSeen(); updateScreen(); }
   function startMiniGame() { if (stageAsleep()) return; if (state.game) return; cancelTwoPetMoment('mini-game'); cancelEcho(); noteInteraction(); storyNoteUnrelated(); const activity = Week && (!Story || !Story.isActive(state.data)) ? Week.nextActivity(state.data, new Date()) : null; state.game = { score:0, left:15, timer:null, token:Date.now(), name:activity ? activity.name : 'ぷにをつかまえる', end:activity ? activity.end : 'いっしょにできたね', sound:activity ? activity.sound : 'play' }; $('game-title').textContent = 'ぷにをつかまえる'; $('game-score').textContent = '0'; $('game-time').textContent = '15'; $('game-status').textContent = activity ? (activity.intro || 'ぷにをおしてね') : 'ぷにをおしてね'; $('game-panel').hidden = false; resetGameTarget(); moveGameTarget(); state.game.timer = window.setInterval(() => { if (!state.game) return; state.game.left -= 1; $('game-time').textContent = String(state.game.left); if (state.game.left <= 0) finishMiniGame('time'); }, 1000); $('game-target').focus(); setState('happy', 0); }
-  function scoreGameTarget() { if (!state.game || state.game.score >= 8) return; state.game.score += 1; $('game-score').textContent = String(state.game.score); if (state.game.score >= 8) { $('game-status').textContent = 'とろ〜ん……'; const token = state.game.token; const target = $('game-target'); target.dataset.melt = 'true'; target.disabled = true; playPetSound('quiet'); window.clearInterval(state.game.timer); window.setTimeout(() => { if (state.game && state.game.token === token) finishMiniGame('done'); }, 3000); return; } $('game-status').textContent = 'つかまえた！'; playPetSound('play'); moveGameTarget(); }
+  function scoreGameTarget() { if (!state.game || state.game.score >= 8) return; state.game.score += 1; practice('bounce'); $('game-score').textContent = String(state.game.score); if (state.game.score >= 8) { $('game-status').textContent = 'とろ〜ん……'; const token = state.game.token; const target = $('game-target'); target.dataset.melt = 'true'; target.disabled = true; playPetSound('quiet'); window.clearInterval(state.game.timer); window.setTimeout(() => { if (state.game && state.game.token === token) finishMiniGame('done'); }, 3000); return; } $('game-status').textContent = 'つかまえた！'; playPetSound('play'); moveGameTarget(); }
   function startRecognition() {
     if (stageAsleep()) return; if (!state.data.speechInputEnabled) { showTextEntry('音声入力はオフだよ。文字でどうぞ'); return; }
     if (!Recognition) { showTextEntry('音声がきこえないときは、文字でどうぞ'); return; }
@@ -1207,6 +1381,7 @@
     const engine = state.photoEngine;
     const dataUrl = state.photoCapture;
     if (!engine || !dataUrl) return;
+    const owner=activeProfileId();
     engine.save(dataUrl).then(result => {
       if (!state.data) return;
       if (!result.ok) {
@@ -1216,6 +1391,7 @@
         return;
       }
       closePhotoSession();
+      if(owner===activeProfileId()) practice('pose');
       refreshPhotoWall();
       /* 貼った直後：主役の子を happy にして、名前の入った定型の一声だけ（写真の中身には触れない。静音時間は音を出さない） */
       const phrase = `${petInfo(activePetId()).name}の しゃしん！ かざっておくね`;
@@ -1535,7 +1711,14 @@
   function pressMusicCard(trackId) {
     if (!state.musicPlayer || !state.data) return;
     const soundOn = state.data.soundMode !== 'text';
-    state.musicPlayer.press(trackId, soundOn).then(result => {
+    const owner=activeProfileId();
+    const pressing=state.musicPlayer.press(trackId, soundOn);
+    const token=state.musicPlayer.token;
+    pressing.then(result => {
+      if (result.playing && result.trackId===trackId) setTimeout(()=>{
+        if(owner===activeProfileId() && !document.hidden && musicPlayingId()===trackId &&
+           state.musicPlayer.token===token && state.musicPlayer.audio?.currentTime>=2) practice('hum',trackId);
+      },3000);
       if (result.muteHint) showMusicMuteHint();
       musicRefresh();
     });
@@ -1621,14 +1804,14 @@
   }
   function scheduleSpontaneous() {
     clearSpontaneous(); if (stageAsleep() || document.hidden || musicLearningActive() || ($('setup-dialog') && $('setup-dialog').open) || (state.data && Life.isSafetyPaused(state.data))) return;
-    const scheduleMovement = () => { state.spontaneousTimer = window.setTimeout(() => { if (!stageAsleep() && !document.hidden && !musicLearningActive() && !state.echoSession && !companionActive() && !state.game) setState('thinking', 800); if (!document.hidden) scheduleMovement(); }, 12000 + Math.floor(Math.random() * 16000)); };
-    const scheduleMonologue = () => { state.monologueTimer = window.setTimeout(() => { if (!stageAsleep() && !document.hidden && !musicLearningActive() && !state.echoSession && !companionActive() && !twoPetIntroductionPending() && !state.game && !state.director && !Life.isSafetyPaused(state.data) && !sulkingNow() && Date.now() - state.lastInteractionAt >= 60000) { if (Story && Story.isActive(state.data)) { if (!maybeStoryRecall() && !startStoryFlow()) { const event = Story.nextSmallEvent(state.data, new Date()); if (event) { storyPresent(event); save(); } } } else if (!weekStartDay() && !weekSpontaneous() && !weekCallback()) { const event = Story && Story.nextSmallEvent(state.data, new Date()); if (event) { storyPresent(event); save(); } else if (!startConversationTheme()) { const candidate = nextSpontaneousLine(); if (candidate) { bubble(candidate.text); state.lastSpontaneousAt = Date.now(); setState('talking', 0); window.setTimeout(() => setState(state.data.energy < 30 ? 'sleepy' : 'normal', 2000), 2000); if (Life.canSpontaneousSpeak({ now:new Date(), lastInteractionAt:state.lastInteractionAt })) speak(candidate.text, 'normal'); } } } } if (!document.hidden) scheduleMonologue(); }, 60000 + Math.floor(Math.random() * 90000)); };
+    const scheduleMovement = () => { state.spontaneousTimer = window.setTimeout(() => { if (!stageAsleep() && !document.hidden && !performingPet && !musicLearningActive() && !state.echoSession && !companionActive() && !state.game) setState('thinking', 800); if (!document.hidden) scheduleMovement(); }, 12000 + Math.floor(Math.random() * 16000)); };
+    const scheduleMonologue = () => { state.monologueTimer = window.setTimeout(() => { if (!stageAsleep() && !document.hidden && Date.now()>=talentTurnUntil && !conversationBusy() && !musicLearningActive() && !state.echoSession && !companionActive() && !twoPetIntroductionPending() && !state.game && !state.director && !Life.isSafetyPaused(state.data) && !sulkingNow() && Date.now() - state.lastInteractionAt >= 60000) { if (Story && Story.isActive(state.data)) { if (!maybeStoryRecall() && !startStoryFlow()) { const event = Story.nextSmallEvent(state.data, new Date()); if (event) { storyPresent(event); save(); } } } else if (!weekStartDay() && !weekSpontaneous() && !weekCallback()) { const event = Story && Story.nextSmallEvent(state.data, new Date()); if (event) { storyPresent(event); save(); } else if (!startConversationTheme()) { const candidate = nextSpontaneousLine(); if (candidate) { bubble(candidate.text); state.lastSpontaneousAt = Date.now(); setState('talking', 0); window.setTimeout(() => setState(state.data.energy < 30 ? 'sleepy' : 'normal', 2000), 2000); if (Life.canSpontaneousSpeak({ now:new Date(), lastInteractionAt:state.lastInteractionAt })) speak(candidate.text, 'normal'); } } } } if (!document.hidden) scheduleMonologue(); }, 60000 + Math.floor(Math.random() * 90000)); };
     scheduleMovement(); scheduleMonologue();
     scheduleEchoInvite();
-    if ((!state.data.daily.talk || (Story && Story.isActive(state.data) && state.data.bondStory.beat === 'idle')) && !musicLearningActive() && !companionActive() && !twoPetIntroductionPending() && !state.director && !Life.isSafetyPaused(state.data)) state.initialPromptTimer = window.setTimeout(() => { if (!stageAsleep() && !document.hidden && !conversationBusy() && !musicLearningActive() && !state.echoSession && !companionActive() && !twoPetIntroductionPending() && !state.game && !state.director && !Life.isSafetyPaused(state.data) && !sulkingNow()) { if (Story && Story.isActive(state.data)) startStoryFlow(); else if (!weekStartDay()) startConversationTheme(); } }, 8000 + Math.floor(Math.random() * 7000));
+    if ((!state.data.daily.talk || (Story && Story.isActive(state.data) && state.data.bondStory.beat === 'idle')) && !musicLearningActive() && !companionActive() && !twoPetIntroductionPending() && !state.director && !Life.isSafetyPaused(state.data)) state.initialPromptTimer = window.setTimeout(() => { if (!stageAsleep() && !document.hidden && Date.now()>=talentTurnUntil && !conversationBusy() && !musicLearningActive() && !state.echoSession && !companionActive() && !twoPetIntroductionPending() && !state.game && !state.director && !Life.isSafetyPaused(state.data) && !sulkingNow()) { if (Story && Story.isActive(state.data)) startStoryFlow(); else if (!weekStartDay()) startConversationTheme(); } }, 8000 + Math.floor(Math.random() * 7000));
   }
   function noteInteraction() { unlockAudio(); state.lastInteractionAt = Date.now(); scheduleSpontaneous(); scheduleCompanionMoment(); scheduleTwoPetMoment(); scheduleTrouble(); }
-  function pauseForSafety() { if (!state.data) return; cancelTwoPetMoment('safety'); if (state.activityLock) state.activityLock.activateHardBlock('safety'); cancelCompanionMoment(); cancelEcho(); discardTuningBlob(); Life.pauseSafety(state.data, new Date()); if (state.voice) state.voice.invalidate(); clearSpontaneous(); window.clearTimeout(state.storyRecallTimer); state.storyRecallTimer = null; window.clearTimeout(state.weekTimer); state.weekTimer = null; if (state.recognizing) stopRecognition(); if (state.director) { state.director = null; hideQuestion(); } save(); }
+  function pauseForSafety() { endPerformance(); if (!state.data) return; cancelTwoPetMoment('safety'); if (state.activityLock) state.activityLock.activateHardBlock('safety'); cancelCompanionMoment(); cancelEcho(); discardTuningBlob(); Life.pauseSafety(state.data, new Date()); if (state.voice) state.voice.invalidate(); clearSpontaneous(); window.clearTimeout(state.storyRecallTimer); state.storyRecallTimer = null; window.clearTimeout(state.weekTimer); state.weekTimer = null; if (state.recognizing) stopRecognition(); if (state.director) { state.director = null; hideQuestion(); } save(); }
   function weekStartDay() { if (!Week || !state.data || state.echoSession || companionActive() || twoPetIntroductionPending() || Life.isSafetyPaused(state.data) || state.game || state.director || (Story && Story.isActive(state.data) && state.data.weekProgress && state.data.weekProgress.dayIndex === 1)) return false; const event = Week.visit(state.data, new Date()); if (!event) return false; Week.advanceBeat(state.data, 'question'); bubble(event.text); setState('thinking', 0); playPetSound(event.sound || 'call'); speak(event.text, event.sound || 'call'); save(); updateScreen(); const themeByDay = [null,'favorite-food','mood','treasure','copycat','together','thank-you']; const themeId = themeByDay[event.dayIndex]; if (themeId) window.setTimeout(() => { if (!document.hidden && !state.echoSession && !companionActive() && !twoPetIntroductionPending() && !Life.isSafetyPaused(state.data) && !state.game && !state.director && !(Story && Story.isActive(state.data))) startConversationTheme(themeId); }, 900); return true; }
   function weekSpontaneous() { if (!Week || !state.data || state.echoSession || companionActive() || twoPetIntroductionPending() || Life.isSafetyPaused(state.data) || document.hidden || state.game || state.director || (Story && Story.isActive(state.data))) return false; const event = Week.dailyEvent(state.data, new Date()); if (!event) return false; bubble(event.text); setState('talking', 0); playPetSound(event.sound || 'curious'); speak(event.text, event.sound || 'curious'); save(); updateScreen(); return true; }
   function weekCallback() { if (!Week || !state.data || state.echoSession || companionActive() || twoPetIntroductionPending() || Life.isSafetyPaused(state.data) || document.hidden || state.game || state.director || (Story && Story.isActive(state.data))) return false; const event = Week.callback(state.data, new Date()); if (!event) return false; bubble(event.text); setState('talking', 0); playPetSound(event.sound || 'happy'); speak(event.text, event.sound || 'happy'); save(); updateScreen(); return true; }
@@ -1638,7 +1821,7 @@
   function troubleOccurrences() { const trouble = troubleData(); if (!trouble) return 0; const daily = trouble.daily && typeof trouble.daily === 'object' ? trouble.daily : {}; const kinds = Array.isArray(daily.kinds) ? daily.kinds : []; return Math.max(Math.max(0, Number(daily.count) || 0), kinds.length); }
   function troubleFastMode() { try { return localStorage.getItem('little-companion-trouble-fast') === '1'; } catch (_) { return false; } }
   function troubleBlocked() {
-    if (conversationBusy() || !Trouble) return true;
+    if (Date.now()<talentTurnUntil || conversationBusy() || !Trouble) return true;
     const modalOpen = Boolean(($('setup-dialog') && $('setup-dialog').open) || ($('parent-dialog') && $('parent-dialog').open) || !$('forget-confirm-box').hidden || !$('voice-clear-confirm-box').hidden);
     const voiceBusy = Boolean(state.voice && (state.voice.pendingRecording || state.voice.permissionInFlight || state.voice.recording));
     const storyBusy = Boolean(Story && Story.isActive(state.data) && state.data.bondStory && state.data.bondStory.beat !== 'idle');
@@ -2331,6 +2514,7 @@
   function generationOnOpen() {
     if (!Generation || !state.data) return;
     const result = Generation.onOpen(state.data, new Date());
+    refreshTalents();
     announceGrowth(result);
     save();
     refreshGenerationVisual();
@@ -2624,6 +2808,7 @@
     Story.restore(state.data); ensureCompanionSession(); ensureTwoPetSession(); restoreTroubleOnLoad(); ritualTick(); sulkOnOpen(); generationOnOpen(); growthOnOpen(); puniWakeCheck(); { if (Ritual && state.data && Ritual.mealPrefOnOpen) { const pref = Ritual.mealPrefOnOpen(state.data, new Date()); if (pref.changed) save(); } }
     updateScreen(); if (savedData) { welcomeOnOpen(previousSeen, firstToday); const resumedStory = Story.resume(state.data); if (resumedStory) storyPresent(resumedStory); else if (!Story.isActive(state.data) && !sulkingNow()) weekStartDay(); scheduleYesterday(); } setSeen();
     bindRoomActions();
+    bindTalentBook();
     $('setup-dialog').addEventListener('cancel', event => event.preventDefault());
     $('setup-form').addEventListener('submit', event => { event.preventDefault(); const petName = nameForStorage($('setup-pet-name').value, 'ぽこ'); const childName = nameForStorage($('setup-child-name').value, ''); state.setupPending = false; nameFirstPet(petName.value); state.data.childName = childName.value; const initialProfile = (state.data.profiles || []).find(item => item.id === state.data.activeProfileId); if (initialProfile) initialProfile.childName = childName.value; state.data.soundMode = document.querySelector('input[name="setup-sound"]:checked').value === 'on' ? 'pet' : 'text'; $('setup-dialog').close(); bubble(state.data.childName ? `こんにちは、${state.data.childName}。あえたね` : 'こんにちは。あえたね'); updateScreen(); if (!Life.isQuietTime(new Date())) speak('こんにちは。あえたね'); save(); if (petName.personal || childName.personal) showToast('個人情報らしい名前は覚えないよ'); noteInteraction(); });
     document.querySelectorAll('.care-button').forEach(button => button.addEventListener('click', () => care(button.dataset.action)));
@@ -2722,7 +2907,7 @@
     window.setInterval(() => { if (state.data && !document.hidden) renderTwoPets(); }, 60000);
     schedulePuniWander();
     window.setInterval(() => { if (state.data && !document.hidden) { ritualTick(); sulkTick(); puniWakeCheck(); } }, 60000);
-    if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js?v=together-123').catch(() => {}));
+    if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js?v=talents-124').catch(() => {}));
   }
   function showToast(message) { const node = $('toast'); node.textContent = message; node.classList.add('show'); setTimeout(() => node.classList.remove('show'), 2200); }
   initialize();

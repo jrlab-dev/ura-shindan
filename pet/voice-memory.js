@@ -1223,7 +1223,11 @@
           try { context.close().catch(() => {}); } catch (_) {}
         }, Math.min(10000, durationMs + 180));
         if (resumeLiveAfterPlayback) this.resumeLiveEchoDetection(durationMs + 370);
-        return { ok:true, durationMs, timingMode:settings.timingMode };
+        const answer = { ok:true, durationMs, timingMode:settings.timingMode };
+        if ((usesPcm || usesTemporaryBlob) && typeof window!=='undefined' && window.PetTalents && audio.getChannelData) {
+          answer.beats=window.PetTalents.rhythm(audio.getChannelData(0));
+        }
+        return answer;
       } catch (_) {
         if (this.playback && this.playback.context === context) this.playback = null;
         sources.forEach(source => { try { source.stop(); } catch (_) {} try { source.disconnect(); } catch (_) {} });
