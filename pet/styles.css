@@ -603,7 +603,13 @@ button { cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:m
 }
 @keyframes nb-arrive{from{opacity:0;transform:translateY(14px) scale(.8)}65%{transform:translateY(-5px) scale(1.06)}to{opacity:1;transform:none}}
 @keyframes nb-breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.95)}}
-@media(prefers-reduced-motion:reduce){.newborn,.newborn-body{animation:none}}
+/* あかちゃんの ねんね：おやが みんな ねたら 目をとじて ゆっくり息をし、Zz を出す */
+#nursery[data-asleep="true"] .newborn-body{animation:nb-breathe 6s ease-in-out infinite}
+#nursery[data-asleep="true"] .nb-eye{top:21px;height:3px;border-radius:3px;background:#3d344e}
+#nursery[data-asleep="true"] .nb-smile{left:31px;width:6px;height:4px}
+#nursery[data-asleep="true"] .newborn::after{content:"z";position:absolute;top:-4px;right:12%;font-size:17px;font-weight:700;color:#8b6f9e;opacity:0;pointer-events:none;text-shadow:0 1px 2px #fffd;animation:zz-float 3.4s ease-in-out infinite}
+#nursery[data-asleep="true"] .newborn[data-color="blue"]::after{color:#5b8fb9;animation-delay:-1.5s}
+@media(prefers-reduced-motion:reduce){.newborn,.newborn-body,#nursery[data-asleep="true"] .newborn-body{animation:none}#nursery[data-asleep="true"] .newborn::after{animation:none;opacity:.8}}
 /* reduced-motion：段の切り替えの遅移だけ確実に止める（既存の288行と同じ配慮） */
 @media (prefers-reduced-motion:reduce){.pet .pet-body,.pet .ear,.pet .face,.pet .eye,.pet .cheek,.pet .belly,.pet .paw{transition:none!important}}
 

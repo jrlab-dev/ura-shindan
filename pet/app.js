@@ -401,6 +401,9 @@
   }
 
   function renderNight(asleep) {
+    /* あかちゃんも、おやが みんな ねたら いっしょに ねる */
+    const nursery = $('nursery');
+    if (nursery) nursery.dataset.asleep = String(Boolean(asleep));
     const panel = $('night-play');
     if (!panel) return;
     const changed = panel.hidden === asleep;
@@ -492,6 +495,7 @@
     else { const sleepingNow = petAsleep(visualPetId(), new Date()); $('status-pill').textContent = sleepingNow || state.data.energy < 30 ? 'すやすや' : 'げんきだよ'; }
     if (duration && !['listening', 'talking'].includes(next)) state.replyTimer = setTimeout(() => setState(state.data.energy < 30 ? 'sleepy' : 'normal', 0), duration);
   }
+  function bubbleSay(text) { bubble(text); }
   function bubble(text) { const echoSpeaker = state.echoSession && (state.echoSession.relayPetId || state.echoSession.imitatorPetId); if (echoSpeaker) { $('bubble').hidden = true; showPetBubble(echoSpeaker, text); return; } $('bubble').hidden = false; $('bubble').textContent = text; }
   function activeProfileId() { return state.data && state.data.activeProfileId || 'p-default'; }
   /* 寝ている判定：時計で寝ている＋寝かしつけで早く眠ったぶん（儀式エンジン）を合わせる。
@@ -2529,8 +2533,12 @@
     if (!Generation || !result || !state.data) return;
     const phrases = Generation.phrases || {};
     const quiet = !result.advanced && !result.bornChild && !result.departed && !result.newGeneration;
+    /* みんな ねている時は、ふきだし・鳴き声を出さず、画面下の知らせだけにする */
+    const asleep = stageAsleep();
+    const bubble = text => asleep ? showToast(text) : bubbleSay(text);
     if (result.advanced && !result.bornChild && !result.departed && !result.newGeneration) {
       bubble(`${LIFE_STAGE_LABELS[result.lifeStage] || 'こども'}に なったよ`);
+      if (asleep) return;
       setState('happy');
       playPetSound('happy');
       playNameCry();
@@ -2575,6 +2583,8 @@
     const count = gen.lifeStage === 'adult' ? gen.childrenBorn : 0;
     if (!count || state.newbornIndex >= count) box.hidden = true;
     row.hidden = !count;
+    const asleep = stageAsleep();
+    row.dataset.asleep = String(asleep);
     while (row.childElementCount > count) row.lastElementChild.remove();
     for (let i = 0; i < count; i++) {
       let baby = row.children[i];
@@ -2593,7 +2603,7 @@
       baby.dataset.color = i ? 'blue' : gen.firstChildColor || 'pink';
       baby.setAttribute('aria-expanded',String(!box.hidden && state.newbornIndex === i));
       baby.setAttribute('aria-controls','newborn-box');
-      baby.setAttribute('aria-label',(i + 1) + 'にんめの あかちゃん ' + name + '、なまえを つける');
+      baby.setAttribute('aria-label',(i + 1) + 'にんめの あかちゃん ' + name + (asleep ? '（ねんね中）' : '') + '、なまえを つける');
       const label = baby.lastElementChild;
       const text = name || 'なまえをつける';
       if (label.textContent !== text) label.textContent = text;
@@ -2895,7 +2905,9 @@
       }
       $('newborn-box').hidden = true;
       renderNursery();
-      bubble(stored.value + '、よろしくね！');
+      /* みんな ねている時は ふきだしで しゃべらせない（名前が決まったことだけ 静かに知らせる） */
+      if (stageAsleep()) showToast(stored.value + 'に きめたよ');
+      else bubble(stored.value + '、よろしくね！');
     });
     $('forget-button').addEventListener('click', () => { cancelTwoPetMoment('deleting'); cancelCompanionMoment(); cancelEcho(); $('forget-confirm-box').hidden = false; $('name-edit-box').hidden = true; });
     $('forget-cancel').addEventListener('click', () => { $('forget-confirm-box').hidden = true; });
@@ -2907,7 +2919,7 @@
     window.setInterval(() => { if (state.data && !document.hidden) renderTwoPets(); }, 60000);
     schedulePuniWander();
     window.setInterval(() => { if (state.data && !document.hidden) { ritualTick(); sulkTick(); puniWakeCheck(); } }, 60000);
-    if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js?v=talents-124').catch(() => {}));
+    if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js?v=nursery-sleep-125').catch(() => {}));
   }
   function showToast(message) { const node = $('toast'); node.textContent = message; node.classList.add('show'); setTimeout(() => node.classList.remove('show'), 2200); }
   initialize();
