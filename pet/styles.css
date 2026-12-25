@@ -1160,3 +1160,197 @@ body:has(#night-play:not([hidden])) :is(#week-today,#word-seeds,#voice-record-pa
   .pet .pet-body[data-trick=bounce]{animation:trick-twirl .95s ease-in-out 2}
   .pet .pet-body[data-trick=piano]{animation:trick-hop .32s ease-in-out 5}
 }
+
+/* rhythm-plus */
+.music-rhythm-stage{position:relative;isolation:isolate;container-type:inline-size}
+.fit-keys.is-tablet :is(.music-rhythm-lane,.music-rhythm-keyboard){width:100%;min-width:0}
+.music-rhythm-stage .music-rhythm-lane{background:linear-gradient(90deg,#fff2 1px,transparent 1px) 0 0/var(--rh-unit) 100%,radial-gradient(ellipse at 50% 110%,#6451ad,transparent 75%),linear-gradient(#211e49,#3b346d)}
+.music-rhythm-stage .music-rhythm-hitline{background:#ffe582;box-shadow:0 0 9px #ffc34c}
+.music-rhythm-lane .music-rhythm-note{box-sizing:border-box;background:linear-gradient(90deg,hsl(var(--rh-hue) 86% 66%),hsl(var(--rh-hue) 95% 85%));border:1px solid #fffd;border-radius:8px;box-shadow:inset 0 -3px #fff7,0 2px 5px #190d4455;color:#261843;}
+.music-rhythm-note:after{content:attr(data-pitch);position:absolute;bottom:3px;font:900 12px/1 system-ui;left:50%;transform:translateX(-50%);white-space:nowrap}
+.music-rhythm-note.rh-past{opacity:.28}
+.music-rhythm-key.rh-ready:not(.is-manual){background:#ffedb2;box-shadow:inset 0 0 0 3px #e9a321;color:#41285b}
+.rh-welcome,.rh-meter{position:absolute;z-index:4;top:0;left:0;right:0;display:flex;justify-content:center;align-items:center;color:white;pointer-events:none}
+.rh-welcome[hidden],.rh-meter[hidden]{display:none!important}
+.rh-welcome{bottom:106px;gap:clamp(6px,3vw,26px);text-align:center;font:800 15px/1.4 system-ui}
+.rh-welcome canvas{height:min(80%,78px);width:auto}
+.rh-welcome strong{display:block;margin-bottom:6px;color:#fff7c8}
+.rh-welcome button{pointer-events:auto;cursor:pointer;border:0;border-radius:24px;padding:0 22px;min-height:44px;background:linear-gradient(#fff0a4,#ffc457);color:#402057;box-shadow:0 3px 0 #ad5818;font:800 15px system-ui}
+.rh-meter{justify-content:space-between;min-height:26px;background:#191637dd;font:700 13px/1.2 system-ui;font-variant-numeric:tabular-nums;padding:3px 12px 6px}
+.rh-meter i{position:absolute;bottom:0;left:0;right:0;height:3px;transform-origin:left;background:linear-gradient(90deg,#6ff1ea,#ffdf71)}
+.rh-meter b{color:#ffe484}
+.rh-award{display:block;color:#95400c;font:bold 14px system-ui}
+.rh-award + .music-rhythm-points{font-size:32px}
+.music-rhythm-result div:has(.rh-award)>span{display:none}
+@container (max-width:680px){
+ .fit-keys .music-rhythm-key.is-black span{display:none}
+ .music-rhythm-note:after{font-size:10px;letter-spacing:-1px}
+ .music-rhythm-key.is-white span{font-size:9px;letter-spacing:-.7px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .rh-welcome strong{display:none}
+ .rh-welcome button{min-height:36px}
+ .rh-meter{min-height:18px;font-size:11px;padding:1px 8px 4px}
+ .rh-award{font-size:11px}
+ .rh-award + .music-rhythm-points{font-size:22px}
+}
+ .music-rhythm-note.rh-short:after{display:none}
+ .music-rhythm-stage .music-rhythm-key.is-cue{background:#ffa3c9!important;box-shadow:inset 0 0 0 3px #bd276d;color:#471639}
+ .music-rhythm-stage .music-rhythm-key.is-black.is-cue{background:#992e6c!important;color:white}
+ .rh-review{padding:6px 12px;min-height:40px;background:#6335a6;color:white;font:700 13px system-ui;border:0;border-radius:14px;cursor:pointer}
+ .rh-review[hidden]{display:none}
+ @container (max-width:720px){
+ .music-rhythm-stage .music-rhythm-result{gap:6px}
+ .music-rhythm-result .music-result-pet{display:none}
+ }
+ @media(max-height:540px) and (orientation:landscape){
+ .music-rhythm-lane .music-rhythm-result{gap:8px}
+ .music-rhythm-key-feedback{font-size:14px;line-height:16px;min-width:60px}
+ }
+/* 星空の音楽会 */
+.fit-keys{--rim:#7569ad;--cream:#fff5d8;--muted:#e0dcfc;--purple:#ffcf72;--ink:#faf7ff;--panel:#362e68;box-sizing:border-box;min-width:0;background:linear-gradient(160deg,#433784,#211d49 78%);padding:12px;border-radius:23px;color:var(--ink);box-shadow:inset 0 1px 0 #a598e9,0 5px 0 #171535;font:700 15px/1.4 "Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif}
+.fit-keys [hidden]{display:none!important}
+.fit-keys button,.fit-keys select{cursor:pointer;touch-action:manipulation}
+.fit-keys .music-rhythm-picker{margin:0;display:flex;flex-wrap:nowrap;align-items:center;gap:10px;min-width:0}
+.fit-keys .music-rhythm-picker>label{position:absolute;clip-path:inset(100%);height:1px;width:1px;overflow:hidden}
+.fit-keys .music-rhythm-picker:before{content:"♫";color:#ffdc80;font:bold 28px system-ui;position:absolute;left:13px;pointer-events:none;z-index:1}
+.fit-keys .music-rhythm-picker{position:relative}
+.fit-keys select,.fit-keys .rh-options{border:1px solid var(--rim);border-radius:14px;color:white;font:inherit;min-height:46px;padding:6px 12px;box-sizing:border-box;background:#292351}
+.fit-keys #music-rhythm-track{flex:1;min-width:0;width:0;appearance:none;-webkit-appearance:none;font-size:17px;padding:6px 31px 6px 46px;background:#25214e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' height='10' width='15'%3E%3Cpath d='M2 2l5.5 5L13 2' stroke='%23ffdf92' stroke-width='2.6' fill='none'/%3E%3C/svg%3E") no-repeat right 14px center}
+.fit-keys select option,.fit-keys optgroup{background:#27234f;color:white}
+.fit-keys .music-rhythm-difficulty{color:#85f0de}
+.fit-keys .rh-options{display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap;background:#494080}
+.fit-keys .rh-options[aria-expanded=true]{border-color:#ffe289}
+.rh-settings{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;background:#241e50;padding:10px;margin-top:8px;border-radius:15px;grid-column:1/-1;font-size:13px}
+.rh-settings label{display:flex;gap:6px;align-items:center}
+.rh-settings .music-accompaniment-controls{color:white;background:transparent;padding:0;margin:0;justify-content:center}
+.rh-settings input{accent-color:#ffcf76;max-width:28vw}
+.fit-keys .music-rhythm-guide{margin:7px 0;color:#eee9ff;font-size:12px}
+.fit-keys .music-rhythm-stage{height:clamp(300px,48svh,500px);border-radius:17px;border:2px solid #8b7bd0;box-shadow:0 4px 0 #181738;background:#292355;box-sizing:border-box}
+.fit-keys .music-rhythm-scroll{scrollbar-width:thin;scrollbar-color:#9b87e5 #272351}
+.fit-keys .music-rhythm-lane{height:calc(100% - 104px);box-sizing:border-box;border:0;background:linear-gradient(90deg,#b8b6ff2b 1px,transparent 1px) 0 0/var(--rh-unit) 100%,radial-gradient(ellipse at 50% 125%,#735abb,transparent 75%),linear-gradient(#161638,#383578)}
+.rh-sky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+.fit-keys .rh-welcome{bottom:104px;background:radial-gradient(ellipse at 50% 125%,#ffcf91 0%,#ee98af 19%,transparent 54%),linear-gradient(#14134a,#5548aa 55%,#bb81d6);isolation:isolate;gap:2%;overflow:hidden}
+.rh-musician{width:26%;max-width:194px;height:auto;max-height:72%;align-self:flex-end;margin-bottom:3%;filter:drop-shadow(0 4px 2px #19114042)}
+.rh-welcome>div{display:flex;flex-direction:column;align-items:center;flex:0 0 auto;margin-top:2%}
+.rh-welcome .rh-title{color:#fff4c0;font:900 clamp(16px,5cqw,42px)/1.2 "Hiragino Maru Gothic ProN",system-ui;letter-spacing:.02em;text-shadow:0 3px 0 #823f81,0 0 14px #ffc1807a;white-space:nowrap}
+.rh-welcome .rh-title:before{content:"✦　♫　✦";display:block;color:#ffdb79;font-size:.55em;margin-bottom:.45em}
+.fit-keys .rh-welcome strong{margin:12px 0;color:white;font-size:clamp(12px,2cqw,17px);text-shadow:0 1px 4px #2e184e}
+.fit-keys .rh-welcome button{color:#422451;font-weight:900;font-size:clamp(13px,2cqw,17px);border:2px solid #fff2af;padding:0 clamp(12px,2cqw,26px);box-shadow:0 4px 0 #bd6027,0 7px 14px #21104a63}
+.fit-keys .music-rhythm-keyboard-wrap{background:#2a2357;padding:1px 0 3px}
+.fit-keys .music-rhythm-key{font-weight:800;touch-action:none}
+.fit-keys .music-rhythm-key.is-white:not(.rh-ready,.is-cue,.is-manual){background:linear-gradient(#e1def5,#fff 30%,#fffcf5 87%,#e5dded);border-color:#81779e;color:#4b436d;box-shadow:inset 0 -5px #c8c1db}
+.fit-keys .music-rhythm-key.is-black:not(.rh-ready,.is-cue,.is-manual){background:linear-gradient(90deg,#292142,#544877 12%,#32294d 70%,#231e3a);border:1px solid #211b37;color:#fcf9ff;box-shadow:inset 0 -5px #1b1636,0 4px 4px #160c324a}
+.fit-keys .music-rhythm-key span{margin-bottom:4px}
+.fit-keys .music-rhythm-key.rh-ready:not(.is-manual,.is-cue){color:#5c3800;background:linear-gradient(#fff9db,#ffdb73);box-shadow:inset 0 -6px #ebaa35,inset 0 0 0 2px #ffcf36}
+.fit-keys .music-rhythm-lane .music-rhythm-note{box-shadow:inset 0 2px #fffe,inset 0 -3px #fff9,0 0 9px hsl(var(--rh-hue) 90% 75%/.45);border-radius:10px}
+.fit-keys .rh-meter{background:#171434ed;color:#fff5e9;font-size:14px;min-height:32px}
+.fit-keys .music-rhythm-controls{justify-content:center;gap:10px;margin-top:14px;overflow:visible;flex-wrap:wrap}
+.fit-keys .music-rhythm-controls button{background:#413776;border:1px solid var(--rim);color:#f0eaff;font-weight:800;box-sizing:border-box;font-size:14px;min-height:44px}
+.fit-keys .music-rhythm-controls .music-rhythm-start{background:linear-gradient(#85f7d8,#3ed9be)!important;border-color:#acffee!important;color:#103b51!important;box-shadow:0 4px 0 #167b82;padding:4px 28px;font-size:17px}
+.fit-keys .music-rhythm-controls .music-rhythm-stop{padding:4px 18px;background:#3e345f;color:#ffd1db;border-color:#ba85ad}
+.fit-keys button:active:not(:disabled){transform:translateY(2px)}
+.fit-keys .music-rhythm-speed{display:flex;border-radius:15px;background:#19163d;padding:4px;gap:0;justify-content:center}
+.fit-keys .music-rhythm-speed button{border:none;min-height:38px;background:none;color:#c6bfea;font-size:12px}
+.fit-keys .music-rhythm-speed button[aria-pressed=true]{background:#6956b4;color:white;box-shadow:inset 0 1px 0 #ad97fa}
+.fit-keys .music-rhythm-status{font-size:13px;color:#e2dcff;margin:12px 0 1px}
+.fit-keys .music-rhythm-status .music-rhythm-combo{color:#8ef6ed}
+.fit-keys .music-rhythm-status[data-grade] .music-rhythm-feedback{color:#ffdf85}
+.fit-keys .music-rhythm-lane .music-rhythm-result{background:radial-gradient(ellipse at 50% 100%,#6b4699,#29225d 80%);color:white;gap:16px;text-align:center;isolation:isolate}
+.fit-keys .music-rhythm-result .music-rhythm-points{font-size:clamp(34px,7cqw,70px);color:#ffdc73;font-weight:900;line-height:1.1;text-shadow:0 3px 0 #703a68}
+.fit-keys .music-rhythm-result .music-rhythm-points small{font-size:14px;color:white}
+.fit-keys .rh-award{color:#fff2cf;font-size:16px}
+.fit-keys .rh-review{background:#ffe088;color:#38224b;font-weight:900;box-shadow:0 3px 0 #c07b43}
+.fit-keys .music-rhythm-breakdown{color:white;font-size:14px;line-height:1.65}
+.fit-keys .music-rhythm-result .music-result-pet{width:74px;height:80px}
+.fit-keys .music-clock-controls{color:white;grid-column:1/-1}
+@media(prefers-reduced-motion:no-preference){
+ .fit-keys:not(.music-effects-quiet) .rh-friend{animation:rh-sway 2.4s ease-in-out infinite;transform-origin:100px 134px}
+ .rh-musician:last-child .rh-friend{animation-delay:-1.2s!important}
+ @keyframes rh-sway{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg) translateY(4px)}}
+}
+@container(max-width:680px){
+ .fit-keys .music-rhythm-lane .music-rhythm-result{flex-direction:column;gap:8px}
+ .fit-keys .rh-welcome .rh-musician{width:25%;margin-bottom:9%}
+ .fit-keys .rh-welcome{gap:0}
+}
+@media(max-width:700px){
+ .fit-keys{padding:9px}
+ .fit-keys .music-rhythm-picker{gap:6px}
+ .fit-keys .music-rhythm-difficulty{display:none}
+ .fit-keys .rh-options{padding:4px 9px;font-size:12px}
+ .fit-keys #music-rhythm-track{font-size:15px}
+ .fit-keys .music-rhythm-controls{gap:10px}
+ .fit-keys .music-rhythm-controls .music-rhythm-start{flex:1;padding:4px 10px}
+ .fit-keys .music-rhythm-controls .music-rhythm-stop{flex:0 1 34%;padding:4px}
+ .fit-keys .music-rhythm-speed{flex:1 0 100%;box-sizing:border-box}
+ .fit-keys .music-rhythm-speed button{flex:1;font-size:12px;padding:3px}
+ .fit-keys .music-rhythm-speed button:nth-child(2){flex:1.5}
+ .fit-keys .music-rhythm-stage{height:clamp(276px,43svh,416px)}
+ #music-rhythm-root.fit-keys .music-rhythm-stage{height:clamp(254px,36svh,355px)}
+}
+@media(orientation:landscape) and (max-height:540px) and (min-width:580px){
+ #music-rhythm-root.fit-keys,main.fit-keys{display:grid;grid-template-columns:minmax(0,1fr) 196px;padding:5px;gap:4px 8px;align-content:start}
+ .fit-keys .music-rhythm-guide,.fit-keys .music-rhythm-difficulty,.fit-keys .rh-title:before{display:none}
+ .fit-keys .music-rhythm-picker{grid-row:1;grid-column:1}
+ .fit-keys .music-rhythm-picker :is(select,button){min-height:39px}
+ .fit-keys .rh-settings{grid-row:2;grid-column:1;flex-wrap:wrap}
+ .fit-keys .music-clock-controls{grid-row:3;grid-column:1}
+ .fit-keys .music-rhythm-stage,#music-rhythm-root.fit-keys .music-rhythm-stage{grid-column:1;grid-row:4;height:max(183px,calc(100svh - 134px))}
+ #music-rhythm-root.fit-keys .music-rhythm-stage{height:max(165px,calc(100svh - 166px))}
+ .fit-keys .music-rhythm-controls{grid-column:2;grid-row:1/5;align-content:center;margin:0;gap:6px;padding-bottom:28px}
+ .fit-keys .music-rhythm-status{grid-column:2;grid-row:4;align-self:end;margin:0;font-size:12px}
+ .fit-keys .music-rhythm-controls .music-rhythm-start,.fit-keys .music-rhythm-controls .music-rhythm-stop{padding:3px 8px;font-size:13px;flex:1;min-height:40px}
+ .fit-keys .music-rhythm-speed{flex:1 0 100%;flex-direction:column;box-sizing:border-box}
+ .fit-keys .music-rhythm-speed button{min-height:clamp(31px,9vh,40px);padding:2px}
+ .fit-keys .rh-welcome{gap:3%}
+ .fit-keys .rh-welcome .rh-musician{width:23%;max-height:96%;margin-bottom:1%}
+ .fit-keys .rh-welcome>div{margin:0}
+ .fit-keys .rh-welcome .rh-title{font-size:16px;margin-bottom:4px}
+ .fit-keys .rh-welcome button{min-height:32px;font-size:12px}
+ .fit-keys .rh-meter{font-size:11px;min-height:17px}
+ .fit-keys .music-rhythm-lane .music-rhythm-result{flex-direction:row;gap:8px}
+ .fit-keys .music-rhythm-breakdown{font-size:10px;line-height:1.4;white-space:pre-line}
+ .fit-keys .rh-award,.fit-keys .rh-review{font-size:11px}
+ .fit-keys .music-rhythm-result .music-rhythm-points{font-size:23px}
+ .fit-keys .music-rhythm-result .music-result-pet{display:none}
+}
+/* 演奏中は予告の鍵盤の真上だけに、薄い光の帯を重ねる。 */
+.fit-keys .music-rhythm-lane:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#ffe69d30,transparent 74%);left:var(--rh-beam-x,0%);width:var(--rh-beam-w,0%)}
+.fit-keys .music-rhythm-result>.rh-sky{opacity:.43}
+.fit-keys .music-rhythm-breakdown{text-shadow:0 1px 3px #1e164e}
+.fit-keys .rh-musician{filter:none}
+.fit-keys .music-rhythm-key.is-white span{font-size:clamp(10px,1.55cqw,13px)}
+.fit-keys .music-rhythm-key.is-black span{font-size:clamp(9px,1.15cqw,12px)}
+.fit-keys .rh-meter i{background:linear-gradient(90deg,#72fbe2,#ffe782);box-shadow:0 0 6px #f7ca77}
+.fit-keys .music-rhythm-lane .music-rhythm-key-feedback{background:#fff8dd;border-color:#ffdd7c;box-shadow:0 3px 0 #b06348,0 0 10px #ffca67a1}
+.fit-keys .music-rhythm-lane .music-rhythm-key-feedback[data-grade=nice]{background:#c5fff8;color:#16566c;border-color:#91f7ea;box-shadow:0 3px 0 #3784a3}
+@media(min-height:541px){
+ main.fit-keys .music-rhythm-stage{height:clamp(306px,calc(100svh - 302px),585px)}
+ main.fit-keys .rh-welcome .rh-musician{margin-bottom:4%}
+ .fit-keys .music-rhythm-result .music-rhythm-breakdown{background:#1f1847be;padding:10px 16px;border:1px solid #9484c7;border-radius:14px}
+ .fit-keys .rh-award:before{content:"✦　★　✦";display:block;color:#ffda65;letter-spacing:1px;margin-bottom:6px}
+}
+@media(max-width:700px) and (min-height:541px){
+ main.fit-keys .music-rhythm-stage{height:clamp(254px,calc(100svh - 353px),510px)}
+ main.fit-keys .rh-welcome>div{align-self:flex-start;padding-top:clamp(42px,11svh,105px)}
+ main.fit-keys .rh-welcome .rh-musician{width:30%;margin-bottom:9%;position:absolute;bottom:0}
+ main.fit-keys .rh-welcome .rh-musician:first-of-type{left:0}
+ main.fit-keys .rh-welcome .rh-musician:nth-child(2){left:0}
+ main.fit-keys .rh-welcome .rh-musician:last-child{right:0}
+ main.fit-keys .rh-title{font-size:clamp(20px,7cqw,32px)}
+ .fit-keys .music-rhythm-result .music-rhythm-breakdown{padding:4px 10px;font-size:12px}
+ .fit-keys .music-rhythm-lane .music-rhythm-result{gap:5px}
+ .fit-keys .rh-award:before{display:none}
+}
+@media(max-width:700px) and (min-height:541px) and (max-height:785px){
+ main.fit-keys .rh-welcome>div{align-self:center;padding-top:0}
+ main.fit-keys .rh-welcome .rh-musician{width:24%;margin-bottom:4%}
+ main.fit-keys .rh-title{font-size:17px}
+}
+@media(max-width:355px){
+ .fit-keys .rh-welcome .rh-musician{max-width:23%}
+ .fit-keys .rh-welcome button{font-size:12px;padding:0 8px}
+ .fit-keys .music-rhythm-speed button{font-size:10px}
+}
+/* end-rhythm-plus */

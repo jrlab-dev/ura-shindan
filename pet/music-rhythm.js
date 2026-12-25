@@ -54,15 +54,22 @@
   function difficultyFor(id) { return DIFFICULTY_TABLE[id] || { group:'normal', reason:'音数・音域を基準に分類' }; }
   function scorePoints(total, perfect, nice) { return total > 0 ? Math.max(0, Math.min(100, Math.round((perfect + nice * .7) / total * 100))) : 0; }
   function isBlack(midi) { return PITCH_CLASSES.includes(((Math.round(midi) % 12) + 12) % 12); }
-  const layoutCache = new WeakMap();
-  function keyboardLayout(score) {
+  const wideKeys = new WeakMap(), narrowKeys = new WeakMap();
+  function keyboardLayout(score, compact = false) {
+    const layoutCache = compact ? narrowKeys : wideKeys;
     if (score && layoutCache.has(score)) return layoutCache.get(score);
     if (!score || !score.notes || !score.notes.length) return { min:0, max:0, whiteCount:0, keys:[] };
     const minNote = Math.min(...score.notes.map(note => note.midi));
     const maxNote = Math.max(...score.notes.map(note => note.midi));
     const range = Tablet.schoolKeyboardRange(score) || score.keyboardRange;
-    const min = range ? range[0] : Math.max(0, Math.floor(minNote / 12) * 12);
-    const max = range ? range[1] : Math.min(127, Math.ceil(maxNote / 12) * 12);
+    let min = range ? range[0] : Math.max(0, Math.floor(minNote / 12) * 12);
+    let max = range ? range[1] : Math.min(127, Math.ceil(maxNote / 12) * 12);
+    // 縦画面では演奏に使わない両端を省く。端が黒鍵なら隣の白鍵も残す。
+    if (compact) {
+      min = minNote - Number(isBlack(minNote));
+      max = maxNote + Number(isBlack(maxNote));
+      while (max-min < 11 && max < 127) max += isBlack(max+1) ? 2 : 1;
+    }
     let whiteIndex = 0;
     const keys = [];
     for (let midi = min; midi <= max; midi += 1) {
@@ -86,8 +93,68 @@
     return .02 * Math.pow(.0001 / .02, Math.min(1, (elapsed - KEY_DECAY_SECONDS) / (KEY_END_SECONDS - KEY_DECAY_SECONDS)));
   }
 
+  // 開幕と結果の舞台は静止したベクター画。演奏中は背景を隠し、譜面の更新から切り離す。
+  const repeatArt = (n, draw) => Array.from({length:n}, (_,i)=>draw(i)).join('');
+  function nightTown() {
+    const hills = ['#7769bc','#504594','#36316d'];
+    return `<svg class="rh-sky" viewBox="0 0 900 320" preserveAspectRatio="none" aria-hidden="true">
+      ${repeatArt(88,i=>`<circle cx="${i*137%900}" cy="${i*i*17%238}" r="${i%4*.48+.75}" fill="#fffae0" opacity="${.35+.15*(i%5)}"/>`)}
+      ${repeatArt(16,i=>`<path transform="translate(${(i*173+38)%892} ${(i*71+28)%180}) scale(${.45+i%3*.24})" d="M0-10Q1 0 8 0Q0 1 0 10Q-1 0-8 0Q0-1 0-10" fill="#ffe5a9"/>`)}
+      <path fill="none" stroke="#ffe9bf" stroke-width="1.6" opacity=".65" d="M0 0Q133 102 320 0M580 0Q767 102 900 0"/>
+      ${repeatArt(2,j=>`<g transform="translate(${j*900} 0) scale(${j?-1:1} 1)">${repeatArt(14,i=>{
+        const t=(i+.5)/14;return `<circle cx="${266*t+54*t*t}" cy="${204*t*(1-t)}" r="4.6" fill="${['#ffe68a','#ffb9cf','#99f8ef'][i%3]}"/>`;
+      })}</g>`)}
+      ${hills.map((color,i)=>`<path fill="${color}" d="M0 ${172+47*i}q120 -48 230 4t220 0t220 0t230 0V320H0Z"/>`).join('')}
+      ${repeatArt(29,i=>`<g transform="translate(${i*33-14} ${258+i*43%45})"><path fill="${i%2?'#393369':'#514288'}" d="M0 70V0L17 -17L34 0V70Z"/><path stroke="#ffc57f" stroke-width="5" d="M9 6v8m13-8v8m-13 9v8"/></g>`)}
+      <path d="M0 305 Q450 251 900 305V320H0Z" fill="#292552"/>
+      </svg>`;
+  }
+  function musician(blue) {
+    const id=blue?'fuwaDrum':'pokoPiano';
+    const [light,mid,edge]=blue?['#d6faff','#82d9ff','#5291df']:['#ffe0e7','#ff9ebb','#da6295'];
+    const kit=blue?`<path d="M43 141H157L150 187Q100 203 50 187Z" fill="#f47763" stroke="#693769" stroke-width="4"/>
+      <path d="M47 150L66 187L87 155L108 190L128 155L146 186L155 149" fill="none" stroke="#ffe486" stroke-width="6" stroke-linejoin="round"/>
+      <ellipse cx="100" cy="143" rx="58" ry="13" fill="#fff9e8" stroke="#f0a347" stroke-width="6"/>
+      <path d="M44 139L68 110M156 139L128 104" stroke="#814168" stroke-width="8" stroke-linecap="round"/>
+      <circle cx="68" cy="110" r="10" fill="#fff5bb"/><circle cx="128" cy="104" r="10" fill="#fff5bb"/>`:
+      `<rect x="14" y="136" width="172" height="51" rx="12" fill="#493775" stroke="#2b214f" stroke-width="4"/>
+      <path stroke="#ffc95e" stroke-width="4" stroke-linecap="round" d="M84 143h32"/>
+      ${repeatArt(10,i=>`<rect x="${21+16*i}" y="150" width="14.8" height="29" rx="2" fill="#fffbef"/>`)}
+      ${[1,2,4,5,6,8,9].map(i=>`<rect x="${16+16*i}" y="150" width="10" height="17" rx="2" fill="#2c2351"/>`).join('')}`;
+    return `<svg class="rh-musician" aria-hidden="true" viewBox="0 0 200 200">
+      <defs><radialGradient id="${id}" cx=".38" cy=".25" r=".78"><stop stop-color="${light}"/><stop offset=".64" stop-color="${mid}"/><stop offset="1" stop-color="${edge}"/></radialGradient></defs>
+      <ellipse cx="100" cy="187" rx="92" ry="11" fill="#1b163a" opacity=".48"/>
+      <g class="rh-friend">
+      ${[0,1].map(i=>`<g transform="translate(${i*200} 0) scale(${i?-1:1} 1)"><ellipse cx="49" cy="44" rx="23" ry="29" transform="rotate(-32 49 44)" fill="${edge}"/><ellipse cx="49" cy="44" rx="14" ry="19" transform="rotate(-32 49 44)" fill="${light}"/></g>`).join('')}
+      <path fill="url(#${id})" d="M100 27C157 27 178 63 179 114S152 177 100 177S20 166 21 114S43 27 100 27"/>
+      <path d="M18 104C16 -17 184 -17 182 104" stroke="#46376e" stroke-width="13" fill="none"/>
+      <path d="M18 88C22 -11 178 -11 182 88" stroke="#ffda77" stroke-width="5" fill="none"/>
+      ${[0,1].map(i=>`<g transform="translate(${i*200} 0) scale(${i?-1:1} 1)">
+      <rect x="6" y="74" width="28" height="51" rx="13" fill="#443466"/><rect x="4" y="79" width="17" height="40" rx="8" fill="#ffcf63"/>
+      <ellipse cx="53" cy="105" rx="12" ry="6" fill="#ff799a" opacity=".68"/>
+      ${blue?'<path d="M57 90q9 -17 18 0" fill="none" stroke="#35254f" stroke-width="6" stroke-linecap="round"/>':'<ellipse cx="66" cy="86" rx="7.5" ry="10" fill="#38274d"/><circle cx="64" cy="82" r="3" fill="white"/>'}</g>`).join('')}
+      <path d="M89 100Q100 105 111 100Q110 118 100 118T89 100" fill="#733059"/><ellipse cx="100" cy="114" rx="6" ry="3" fill="#ff9caa"/>
+      </g>${kit}
+      ${[48,152].map(x=>`<ellipse cx="${x}" cy="${blue?137:143}" rx="18" ry="13" fill="url(#${id})" stroke="${edge}" stroke-width="2"/>`).join('')}
+      </svg>`;
+  }
+  function stageControls(root) {
+    const picker=root.querySelector('.music-rhythm-picker');
+    picker.insertAdjacentHTML('beforeend',`<button type="button" class="rh-options" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 5h16M2 15h16"/><circle cx="7" cy="5" r="3" fill="#433679"/><circle cx="13" cy="15" r="3" fill="#433679"/></svg>音の設定</button>`);
+    picker.insertAdjacentHTML('afterend','<div class="rh-settings" hidden></div>');
+    const settings=root.querySelector('.rh-settings'), button=picker.querySelector('.rh-options');
+    for (const cls of ['music-edition','music-instrument-label','music-accompaniment-controls','music-rhythm-volume']) {
+      const el=root.querySelector('.'+cls); if(el)settings.append(el);
+    }
+    button.onclick=()=>{settings.hidden=!settings.hidden;button.setAttribute('aria-expanded',String(!settings.hidden));};
+    const close=()=>{if(!settings.hidden) button.click();};
+    root.querySelector('.music-rhythm-start').addEventListener('click',close);
+    root.querySelector('.rh-welcome button').addEventListener('click',close);
+  }
   function MusicRhythmController(options = {}) {
     this.data = options.scoreData || null;
+    this.fitKeys = Boolean(options.fitKeys);
+    this.bests = new Map();
     this.trackIds = Array.isArray(options.trackIds) ? options.trackIds.slice() : [];
     this.clockHour = new Date().getHours() % 12 || 12;
     this.recordClock = options.recordClock;
@@ -177,7 +244,7 @@
     this.edition = next; this.select(this.trackId);
   };
   MusicRhythmController.prototype.fitsViewport = function () {
-    return this.edition !== 'tablet' || !this.root || !this.root.clientWidth || this.root.clientWidth - 2 >= keyboardLayout(this.score).whiteCount * 44;
+    return this.fitKeys || this.edition !== 'tablet' || !this.root || !this.root.clientWidth || this.root.clientWidth - 2 >= keyboardLayout(this.score).whiteCount * 44;
   };
   MusicRhythmController.prototype.select = function (id) {
     this.stop(false);
@@ -270,6 +337,17 @@
     const keys = Object.keys(SPEEDS); this.speed = keys.reduce((best, key) => Math.abs(SPEEDS[key] - value) < Math.abs(SPEEDS[best] - value) ? key : best, 'gentle');
     this.speed = SPEEDS[this.speed];
     this.stop(false); this.emit(); this.scrollToFirstNote();
+  };
+  const pitch = midi => PITCH_NAMES[midi % 12];
+  // 練習は録画と演奏時計を起動しない。正しい鍵盤だけが次の音へ進める。
+  MusicRhythmController.prototype.practice = function (from = 0) {
+    if (!this.score?.notes[from] || !this.fitsViewport()) return;
+    this.stop(false);
+    this.phase = 'practice';
+    this.nextIndex = from;
+    this.message = '光る けんばんを ひとつずつ おしてね';
+    this.emit();
+    this.scrollToFirstNote();
   };
   MusicRhythmController.prototype.start = async function () {
     if (!this.score || !this.score.notes.length) { this.error = '曲をえらんでね'; this.emit(); return false; }
@@ -401,6 +479,19 @@
     this.error = '';
     const at = atTime == null ? this.audioTime() : Number(atTime);
     this.playKeySound(midi, this.audioTime(), inputId != null);
+    if (this.phase === 'practice') {
+      const notes = this.score.notes, correct = midi === notes[this.nextIndex].midi;
+      if (correct) {
+        this.nextIndex++;
+        this.effects.hit(this.generation, {midi, grade:'perfect', sequence:++this.hitSequence, at:this.audioTime()}, this.nextIndex);
+        if (this.nextIndex === notes.length) {
+          this.phase = 'practiced';
+          this.message = 'さいごまで ひけたね！';
+        } else this.message = 'つぎは ' + pitch(notes[this.nextIndex].midi);
+      } else this.message = 'もういちど ' + pitch(notes[this.nextIndex].midi) + ' を おしてね';
+      this.emit();
+      return {ok:correct, reason:'practice'};
+    }
     /* 初音もGOODの受付幅を使い、演奏時計は予告終了時刻を保つ。 */
     if (this.phase === 'countdown') {
       if (at < this.countdownEnd - (NICE_MS + TIMING_EPSILON_MS) / 1000) { this.emit(); return { ok:true, reason:'preview' }; }
@@ -421,6 +512,7 @@
     if (grade === 'perfect') this.perfect += 1; else this.nice += 1;
     this.combo += 1; this.maxCombo = Math.max(this.maxCombo, this.combo); this.hitSequence += 1;
     this.lastGrade = grade; this.message = grade === 'perfect' ? 'GREAT' : 'GOOD';
+    this.timingTip = grade === 'perfect' ? 'ぴったり！' : diff < 0 ? 'すこし はやい' : 'すこし おそい';
     this.lastHit = { midi, grade, sequence:this.hitSequence, at:this.audioTime() };
     this.effects.hit(this.generation, this.lastHit, this.combo);
     this.emit(); return { ok:true, grade, diffMs:diff, index:this.nextIndex - 1 };
@@ -431,6 +523,14 @@
     this.lastGrade = '';
     this.lastHit = null;
     if (this.hits>=3) this.root?.dispatchEvent?.(new CustomEvent('talent-practice'));
+    const key = [this.trackId,this.edition,this.speed,this.trackId === 'bigben' ? this.clockHour : ''].join('/');
+    const points = scorePoints(this.score.notes.length, this.perfect, this.nice);
+    this.reviewIndex = this.judged.indexOf('missed');
+    const previous = this.bests.get(key);
+    this.bests.set(key, Math.max(previous || 0, points));
+    this.award = this.perfect === this.score.notes.length ? 'ぜんぶ GREAT！' :
+      this.maxCombo === this.score.notes.length ? 'フルコンボ！' :
+      previous == null ? this.hits + '音 ひけたよ' : points > previous ? '新きろく！ ＋' + (points - previous) + '点' : 'ベスト ' + previous + '点';
     this.phase = 'finished'; this.clearTimers(); this.clearVoices(); this.message = Effects.resultMessage(this.hits);
     this.effects.finish(this.generation, this.audioTime());
     if (this.requestFrame) {
@@ -449,7 +549,13 @@
   MusicRhythmController.prototype.getState = function () {
     const now = this.phase === 'paused' ? this.pausedAt : this.audioTime();
     const activeNotes=[], visibleNotes=[];
-    if (['countdown','playing','paused'].includes(this.phase) && this.score) {
+    if (this.phase === 'practice') {
+      const notes = this.score.notes;
+      activeNotes.push({...notes[this.nextIndex], index:this.nextIndex});
+      for (let index=this.nextIndex;index<Math.min(notes.length,this.nextIndex+4);index++) {
+        visibleNotes.push({...notes[index],index,untilMs:(index-this.nextIndex)*610});
+      }
+    } else if (['countdown','playing','paused'].includes(this.phase) && this.score) {
       for (let index=0;index<this.score.notes.length;index++) {
         const note=this.score.notes[index], due=this.dueTime(note);
         if (due-now > LOOK_AHEAD_SECONDS) break;
@@ -459,7 +565,7 @@
       }
     }
     const hitFeedback = this.phase === 'playing' && this.lastHit && now - this.lastHit.at < HIT_FEEDBACK_SECONDS ? this.lastHit : null;
-    return { effectEvents:this.effects.snapshot(), effectsQuiet:this.effectsMode === 'quiet' || Boolean(this.motionQuery && this.motionQuery.matches), accompaniment:this.accompaniment, accompanimentVolume:this.accompanimentVolume, instrument:this.instrument, hitFeedback, trackId:this.trackId, phase:this.phase, playing:this.phase === 'playing', active:this.phase === 'countdown' || this.phase === 'playing' || this.voices.size > 0, combo:this.combo, maxCombo:this.maxCombo, lastGrade:this.lastGrade, points:scorePoints(this.score ? this.score.notes.length : 0, this.perfect, this.nice), speed:this.speed, countdownMs:this.phase === 'countdown' ? Math.max(0, Math.round((this.countdownEnd - now) * 1000)) : 0, hits:this.hits, perfect:this.perfect, nice:this.nice, missed:this.missed, total:this.score ? this.score.notes.length : 0, nextIndex:this.nextIndex, message:this.message, error:this.error, visibleNotes, activeNotes, score:this.score };
+    return { effectEvents:this.effects.snapshot(), effectsQuiet:this.effectsMode === 'quiet' || Boolean(this.motionQuery && this.motionQuery.matches), accompaniment:this.accompaniment, accompanimentVolume:this.accompanimentVolume, instrument:this.instrument, hitFeedback, trackId:this.trackId, phase:this.phase, playing:this.phase === 'playing', active:this.phase === 'practice' || this.phase === 'countdown' || this.phase === 'playing' || this.voices.size > 0, combo:this.combo, maxCombo:this.maxCombo, lastGrade:this.lastGrade, points:scorePoints(this.score ? this.score.notes.length : 0, this.perfect, this.nice), speed:this.speed, countdownMs:this.phase === 'countdown' ? Math.max(0, Math.round((this.countdownEnd - now) * 1000)) : 0, hits:this.hits, perfect:this.perfect, nice:this.nice, missed:this.missed, total:this.score ? this.score.notes.length : 0, nextIndex:this.nextIndex, message:this.message, error:this.error, visibleNotes, activeNotes, score:this.score };
   };
   MusicRhythmController.prototype.mount = function (rootNode) {
     if (this.resizeObserver) this.resizeObserver.disconnect();
@@ -486,7 +592,7 @@
     if (!scroll || !scroll.clientWidth) return;
     if (this.edition === 'tablet') { scroll.scrollLeft = 0; return; }
     const layout = keyboardLayout(this.score);
-    const first = keyPosition(layout, this.score.notes[0].midi);
+    const first = keyPosition(layout, this.score.notes[this.nextIndex]?.midi ?? this.score.notes[0].midi);
     const contentWidth = Math.max(scroll.scrollWidth, layout.whiteCount * 44);
     const center = ((first.left + first.width / 2) / 100) * contentWidth;
     const desired = Math.max(0, Math.min(contentWidth - scroll.clientWidth, center - scroll.clientWidth / 2));
@@ -548,6 +654,17 @@
       this.root.querySelector('.music-rhythm-controls').insertAdjacentHTML('beforeend', '<label class="music-rhythm-volume">音量<input type="range" min="0" max="100" step="5" aria-label="鍵盤の音量"><output></output></label>');
       const volume = this.root.querySelector('.music-rhythm-volume input'); volume.value = String(this.volume * 100);
       this.root.querySelector('.music-rhythm-status').innerHTML = '<span class="music-rhythm-feedback"></span><strong class="music-rhythm-combo" hidden></strong>';
+      this.root.classList.toggle('fit-keys',this.fitKeys);
+      const stage = this.root.querySelector('.music-rhythm-stage');
+      stage.insertAdjacentHTML('beforeend', `<div class="rh-welcome">${nightTown()}${musician(false)}<div><span class="rh-title">星空の音楽会</span><strong></strong><button type="button">ひとつずつ 練習</button></div>${musician(true)}</div>
+        <div class="rh-meter" hidden><i></i><b></b><span></span></div>`);
+      stage.querySelector('.rh-welcome button').onclick = () => this.practice();
+      stage.querySelector('.music-rhythm-result').insertAdjacentHTML('afterbegin',nightTown());
+      stageControls(this.root);
+      const badge = stage.querySelector('.music-rhythm-points');
+      badge.insertAdjacentHTML('beforebegin','<b class="rh-award"></b>');
+      stage.querySelector('.music-rhythm-breakdown').insertAdjacentHTML('afterend','<button class="rh-review" type="button" hidden>おさらい</button>');
+      stage.querySelector('.rh-review').onclick = () => this.practice(this.reviewIndex);
       volume.addEventListener('input', () => this.setVolume(Number(volume.value) / 100));
       this.root.querySelector('.music-rhythm-start')?.addEventListener('click', () => this.start());
       this.root.querySelector('.music-rhythm-stop')?.addEventListener('click', () => this.stop());
@@ -593,14 +710,39 @@
     const fits = this.fitsViewport();
     this.root.classList.toggle('is-tablet', this.edition === 'tablet');
     this.root.classList.toggle('is-width-blocked', !fits);
-    const guide = this.root.querySelector('.music-rhythm-guide'); if (guide) guide.textContent = (this.score.arranged ? '画面におさまる編曲だよ。' : '') + '光ったら おしてね。長くおすと 音の余韻がつづくよ';
+    const guide = this.root.querySelector('.music-rhythm-guide');
+    const instruction = state.phase === 'practice' ? 'まちがえても だいじょうぶ。光る けんばんを おしてね' : '黄色は じゅんび。音が線にきたら おしてね';
+    if (guide && guide.textContent !== instruction) guide.textContent = instruction;
     const start = this.root.querySelector('.music-rhythm-start'); if (start) { start.disabled = state.phase === 'countdown' || state.phase === 'playing'; start.textContent = state.phase === 'paused' ? '▶ つづきから' : state.phase === 'finished' ? '▶ もういちど' : '▶ はじめる'; }
     if (start && !fits) start.disabled = true;
+    const practice = state.phase === 'practice', done = state.phase === 'practiced';
+    const welcome = this.root.querySelector('.rh-welcome'), meter = this.root.querySelector('.rh-meter');
+    const upcoming = this.score.notes[this.nextIndex];
+    const showWelcome = state.phase === 'idle' || done;
+    if (welcome.hidden === showWelcome) welcome.hidden = !showWelcome;
+    if (showWelcome) {
+      const title = welcome.querySelector('strong');
+      const text = done ? 'さいごまで ひけたね！' : 'はじめの音は ' + (upcoming ? pitch(upcoming.midi) : '♪');
+      if (title.textContent !== text) title.textContent = text;
+    }
+    const showMeter = practice || state.playing || state.phase === 'countdown';
+    if (meter.hidden === showMeter) meter.hidden = !showMeter;
+    if (showMeter) {
+      const hint = practice ? '練習' : state.phase === 'countdown' ? 'じゅんび ' + Math.ceil(state.countdownMs/1000) :
+        state.hitFeedback ? this.timingTip : '本番';
+      const next = (upcoming ? 'つぎ ' + pitch(upcoming.midi) + '　' : '') + this.nextIndex + ' / ' + state.total;
+      if (meter.lastElementChild.textContent !== next) {
+        meter.lastElementChild.textContent = next;
+        meter.firstElementChild.style.transform = 'scaleX(' + this.nextIndex / state.total + ')';
+      }
+      if (meter.children[1].textContent !== hint) meter.children[1].textContent = hint;
+    }
+    if (practice || done) start.textContent = '▶ 本番へ';
     const status = this.root.querySelector('.music-rhythm-status');
     if (status) {
       const feedback = status.querySelector('.music-rhythm-feedback');
       const combo = status.querySelector('.music-rhythm-combo');
-      const message = state.error || state.message || (state.phase === 'idle' ? 'はじめる前も けんばんで あそべるよ' : '');
+      const message = state.error || state.message || (state.phase === 'idle' ? '自由に ひいてみよう' : '');
       if (feedback.textContent !== message) feedback.textContent = message;
       status.dataset.grade = state.error ? '' : state.lastGrade;
       status.dataset.pulse = String(this.hitSequence % 2);
@@ -623,22 +765,29 @@
           ctx.clearRect(0,0,96,104); Effects.drawPet(ctx,0,0,96,index===1,fx.bow*2);
         });
       }
-      const signature = `${state.points}|${state.perfect}|${state.nice}|${state.missed}|${state.maxCombo}`;
+      const signature = `${this.reviewIndex}|${this.award}|${state.points}|${state.perfect}|${state.nice}|${state.missed}|${state.maxCombo}`;
       if (!result.hidden && result.dataset.result !== signature) {
         result.dataset.result = signature;
+        result.querySelector('.rh-award').textContent = this.award;
+        const review = result.querySelector('.rh-review');
+        review.hidden = this.reviewIndex < 0;
+        review.textContent = (this.reviewIndex + 1) + '音目から おさらい';
         result.querySelector('.music-rhythm-points').innerHTML = `${state.points}<small>点 / 100</small>`;
         result.querySelector('.music-rhythm-breakdown').textContent = `GREAT ${state.perfect}　GOOD ${state.nice}　みおくり ${state.missed}\n最大 ${state.maxCombo} COMBO`;
       }
     }
     this.root.querySelectorAll('[data-rhythm-speed]').forEach(button => button.setAttribute('aria-pressed', String(Number(SPEEDS[button.dataset.rhythmSpeed]) === this.speed)));
-    const layout = keyboardLayout(this.score); const keyboard = this.root.querySelector('.music-rhythm-keyboard');
-    if (keyboard && !keyboard.dataset.layout) { keyboard.dataset.layout = `${layout.min}:${layout.max}`; keyboard.style.setProperty('--rhythm-min-width', `${layout.whiteCount * 44}px`); keyboard.innerHTML = layout.keys.map(key => { const pos = keyPosition(layout, key.midi); const label = `${PITCH_NAMES[((key.midi % 12) + 12) % 12]}${Math.floor(key.midi / 12) - 1}`; const cClass = !key.black && key.midi % 12 === 0 ? ' is-c' : ''; return `<button type="button" class="music-rhythm-key ${key.black ? 'is-black' : 'is-white'}${cClass}" data-midi="${key.midi}" style="left:${pos.left}%;width:${pos.width}%" aria-label="${label}のけんばん"><span>${label}</span>${key.midi === Math.ceil(layout.min / 12) * 12 ? '<i class="music-c-sticker" aria-hidden="true" title="一番低いドの目印">★</i>' : ''}</button>`; }).join(''); this.bindKeyboard(); }
-    const cues = new Map(state.activeNotes.map(note => [note.midi, note.index]));
+    const compact = this.fitKeys && this.edition === 'tablet' && this.root.clientWidth > 0 && this.root.clientWidth < 660;
+    const layout = keyboardLayout(this.score,compact); const keyboard = this.root.querySelector('.music-rhythm-keyboard');
+    if (keyboard && keyboard.dataset.layout !== `${layout.min}:${layout.max}`) { keyboard.dataset.layout = `${layout.min}:${layout.max}`; keyboard.style.setProperty('--rhythm-min-width', `${layout.whiteCount * 44}px`); keyboard.innerHTML = layout.keys.map(key => { const pos = keyPosition(layout, key.midi); const label = `${PITCH_NAMES[((key.midi % 12) + 12) % 12]}${Math.floor(key.midi / 12) - 1}`; const cClass = !key.black && key.midi % 12 === 0 ? ' is-c' : ''; return `<button type="button" class="music-rhythm-key ${key.black ? 'is-black' : 'is-white'}${cClass}" data-midi="${key.midi}" style="left:${pos.left}%;width:${pos.width}%" aria-label="${label}のけんばん"><span>${label}</span>${key.midi === Math.ceil(layout.min / 12) * 12 ? '<i class="music-c-sticker" aria-hidden="true" title="一番低いドの目印">★</i>' : ''}</button>`; }).join(''); this.bindKeyboard(); }
+    const cues = new Map(state.activeNotes.filter(n=>n.index>=this.nextIndex).map(note => [note.midi, note.index]));
+    const prepare = !practice && (state.playing || state.phase === 'countdown') && state.visibleNotes.find(n=>n.index===this.nextIndex && n.untilMs>0 && n.untilMs<850);
     keyboard?.querySelectorAll('.music-rhythm-key').forEach(button => {
       const midi = Number(button.dataset.midi); const cue = cues.get(midi);
       const voice = this.voices.get(midi);
       button.classList.toggle('is-manual', Boolean(voice && this.audioTime() < Math.min(voice.noteOffAt, voice.naturalEndAt)));
       button.classList.toggle('is-cue', cue != null);
+      button.classList.toggle('rh-ready', prepare?.midi === midi || (showWelcome && upcoming?.midi === midi));
       if (cue != null && button.dataset.cue !== String(cue)) {
         button.dataset.pulse = button.dataset.pulse === 'a' ? 'b' : 'a';
       }
@@ -667,17 +816,33 @@
         keyFeedback.textContent = hit.grade === 'perfect' ? 'GREAT' : 'GOOD';
       }
     }
+    if (lane) {
+      const beam = practice ? upcoming : prepare || state.activeNotes.find(n=>n.index===this.nextIndex);
+      const id = beam ? [beam.midi,layout.min,layout.max].join('/') : '';
+      if (lane.dataset.beam !== id) {
+        const pos = beam ? keyPosition(layout,beam.midi) : {left:0,width:0};
+        lane.dataset.beam=id;
+        lane.style.setProperty('--rh-beam-x',pos.left+'%');
+        lane.style.setProperty('--rh-beam-w',pos.width+'%');
+      }
+    }
+    if (lane) lane.style.setProperty('--rh-unit', (100/layout.whiteCount)+'%');
     if (lane) lane.style.setProperty('--rhythm-lane-width', `${layout.whiteCount * 44}px`);
     if (notes) {
-      const laneHeight = lane && lane.clientHeight || 150, hitY=laneHeight-9;
+      const laneHeight = lane && lane.clientHeight || 150, laneWidth=lane?.clientWidth || 0, hitY=laneHeight-9;
       if (lane) lane.dataset.hitlineY=String(hitY);
       const keep=new Set(state.visibleNotes.map(n=>String(n.index)));
       const nodes=new Map(Array.from(notes.children).map(n=>[n.dataset.index,n]));
       nodes.forEach((node,id)=>{ if (!keep.has(id)) node.remove(); });
       state.visibleNotes.forEach(note=>{
         let node=nodes.get(String(note.index));
-        if (!node) { node=document.createElement('span'); node.className='music-rhythm-note'; node.dataset.index=String(note.index); const leading=document.createElement('span'); leading.className='music-rhythm-leading'; leading.setAttribute('aria-hidden','true'); node.appendChild(leading); notes.appendChild(node); }
-        const pos=keyPosition(layout,note.midi), height=Math.max(10,note.duration/this.speed/LOOK_AHEAD_SECONDS*laneHeight);
+        if (!node) { node=document.createElement('span'); node.className='music-rhythm-note'; node.dataset.index=String(note.index); const leading=document.createElement('span'); leading.className='music-rhythm-leading'; leading.setAttribute('aria-hidden','true'); node.appendChild(leading);
+          node.dataset.pitch=pitch(note.midi);
+          node.style.setProperty('--rh-hue',String([345,330,22,35,47,147,169,196,216,242,260,290][note.midi%12]));
+          notes.appendChild(node); }
+        const pos=keyPosition(layout,note.midi), height=practice ? Math.min(40,laneHeight*.21) : Math.max(10,note.duration/this.speed/LOOK_AHEAD_SECONDS*laneHeight);
+        node.classList.toggle('rh-past', note.index < this.nextIndex);
+        node.classList.toggle('rh-short',height<17 || pos.width*laneWidth/100<18);
         const top=hitY-Math.min(LOOK_AHEAD_SECONDS,note.untilMs/1000)/LOOK_AHEAD_SECONDS*laneHeight-height;
         node.dataset.untilMs=String(Math.round(note.untilMs)); node.style.left=`${pos.left}%`; node.style.width=`${pos.width}%`; node.style.height=`${Math.round(height)}px`; node.style.top='0'; node.style.transform=`translateY(${Math.round(top)}px)`;
       });

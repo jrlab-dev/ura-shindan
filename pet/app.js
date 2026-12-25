@@ -2797,7 +2797,7 @@
     }
     if (MusicVideo) state.musicVideo = MusicVideo.mount({ audioBus:state.musicAudioBus, beforeView:() => { musicStop(); cancelMusicRecording('video-view'); } });
     if (MusicRhythm && MusicRhythm.MusicRhythmController) {
-      state.musicRhythm = new MusicRhythm.MusicRhythmController({ recordClock:recordClockChime, onRunStart:controller => state.musicVideo?.start(controller), onRunFinish:value => state.musicVideo?.finish(value), onRunCancel:() => { state.musicVideo?.cancel(); if (state.musicRecorder?.clockRequested) cancelMusicRecording(); }, onInstrumentChange: value => state.musicLearning?.setInstrument(value), scoreData:window.LittleCompanionMusicScoreData || null, trackIds:MusicBox ? MusicBox.TRACKS.map(track => track.id) : [], audioContext:musicRoute && musicRoute.context, outputNode:musicRoute && musicRoute.output, beforePlay:() => {
+      state.musicRhythm = new MusicRhythm.MusicRhythmController({ fitKeys:true, recordClock:recordClockChime, onRunStart:controller => state.musicVideo?.start(controller), onRunFinish:value => state.musicVideo?.finish(value), onRunCancel:() => { state.musicVideo?.cancel(); if (state.musicRecorder?.clockRequested) cancelMusicRecording(); }, onInstrumentChange: value => state.musicLearning?.setInstrument(value), scoreData:window.LittleCompanionMusicScoreData || null, trackIds:MusicBox ? MusicBox.TRACKS.map(track => track.id) : [], audioContext:musicRoute && musicRoute.context, outputNode:musicRoute && musicRoute.output, beforePlay:() => {
         if (state.data && state.data.soundMode === 'text') { showMusicMuteHint(); return false; }
         if (state.musicPlayer && state.musicPlayer.trackId) { state.musicPlayer.stop(); musicRefresh(); }
         if (state.musicLearning) state.musicLearning.stop();
